@@ -1,8 +1,10 @@
-import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
-import { basename, join, resolve as resolvePath } from 'node:path';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
+import { basename, join, resolve as resolvePath } from 'node:path';
+import type { BrowserContext, Page } from '@playwright/test';
+import type { Server } from 'node:http';
+import { chromium, expect, test } from '@playwright/test';
 
 const extensionPath = resolvePath(process.cwd(), 'dist');
 const now = Date.parse('2026-12-17T12:00:00.000Z');
@@ -18,22 +20,30 @@ interface E2EEnvironment {
   pageErrors: string[];
 }
 
-async function startTestSite(): Promise<{ server: Server; siteOrigin: string }> {
+async function startTestSite(): Promise<{
+  server: Server;
+  siteOrigin: string;
+}> {
   const server = createServer((request, response) => {
     if (request.url === '/favicon.svg') {
       response.writeHead(200, { 'content-type': 'image/svg+xml' });
-      response.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#ff7a00"/><path d="M4 3h3.5a5 5 0 0 1 0 10H4z" fill="white"/></svg>');
+      response.end(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#ff7a00"/><path d="M4 3h3.5a5 5 0 0 1 0 10H4z" fill="white"/></svg>'
+      );
       return;
     }
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    response.end('<!doctype html><link rel="icon" href="/favicon.svg"><title>Delayo test page</title><main>Delayo history e2e page</main>');
+    response.end(
+      '<!doctype html><link rel="icon" href="/favicon.svg"><title>Delayo test page</title><main>Delayo history e2e page</main>'
+    );
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
   });
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Test site failed to start');
+  if (!address || typeof address === 'string')
+    throw new Error('Test site failed to start');
   return { server, siteOrigin: `http://127.0.0.1:${address.port}` };
 }
 
@@ -42,132 +52,180 @@ async function launchExtension(): Promise<E2EEnvironment> {
   const userDataDir = await mkdtemp(join(tmpdir(), 'delayo-e2e-'));
   let launchedContext: BrowserContext | undefined;
   try {
-  const launchOptions: Parameters<typeof chromium.launchPersistentContext>[1] = {
-    headless: false,
-    locale: 'en-US',
-    args: [
-      `--disable-extensions-except=${extensionPath}`,
-      `--load-extension=${extensionPath}`,
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--disable-sync',
-    ],
-  };
-
-  const context = await chromium.launchPersistentContext(userDataDir, launchOptions);
-  launchedContext = context;
-  const pageErrors: string[] = [];
-  context.on('page', (page) => {
-    page.on('pageerror', (error) => {
-      pageErrors.push(`${page.url()}: ${error.message}`);
-      console.error(`Browser page error (${page.url()}):`, error);
-    });
-    page.on('console', (message) => {
-      if (message.type() === 'error') {
-        console.error(`Browser console error (${page.url()}):`, message.text());
-      }
-    });
-  });
-  const serviceWorker =
-    context.serviceWorkers()[0] ??
-    (await context.waitForEvent('serviceworker', { timeout: 2_000 }).catch(() => undefined));
-  if (!serviceWorker) {
-    const debugPage = await context.newPage();
-    await debugPage.goto('chrome://extensions/');
-    await debugPage.waitForTimeout(1_000);
-    const extensionPageText = await debugPage.locator('body').innerText().catch(() => '');
-    throw new Error(`Delayo service worker did not start. chrome://extensions says: ${extensionPageText}`);
-  }
-  const extensionOrigin = `chrome-extension://${new URL(serviceWorker.url()).hostname}`;
-  const optionsPage = await context.newPage();
-  await optionsPage.setViewportSize({ width: 1280, height: 950 });
-  await optionsPage.goto(`${extensionOrigin}/public/html/options.html`);
-  await optionsPage.evaluate(async ({ favicon: pageFavicon, now: currentTime, day: dayMs, siteOrigin: origin }) => {
-    await chrome.storage.local.set({
-      savedLanguage: 'en',
-      theme: 'light',
-      onboardingCompleted: true,
-      historySettings: { retention: 'two-years', pauseMediaOnWake: false },
-      historyStorageWarning: false,
-      delayedTabs: [
-        {
-          id: 'pending-tab',
-          batchId: 'pending-batch',
-          url: `${origin}/article`,
-          title: 'Pending article',
-          favicon: pageFavicon,
-          createdAt: currentTime - dayMs,
-          wakeTime: currentTime + dayMs,
-          status: 'scheduled',
-        },
+    const launchOptions: Parameters<
+      typeof chromium.launchPersistentContext
+    >[1] = {
+      headless: false,
+      locale: 'en-US',
+      args: [
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-sync',
       ],
-    });
+    };
 
-    const historyRecords = [
-      {
-        id: 'older-favorite',
-        batchId: 'old-favorite-batch',
-        url: `${origin}/favorite`,
-        title: 'Older favorite',
-        favicon: pageFavicon,
-        createdAt: currentTime - 900 * dayMs,
-        wakeTime: currentTime - 850 * dayMs,
-        wokeAt: currentTime - 800 * dayMs,
-        status: 'awakened',
-        isFavorite: true,
-      },
-      {
-        id: 'old-regular',
-        batchId: 'old-regular-batch',
-        url: `${origin}/old`,
-        title: 'Old regular tab',
-        favicon: pageFavicon,
-        createdAt: currentTime - 900 * dayMs,
-        wakeTime: currentTime - 850 * dayMs,
-        wokeAt: currentTime - 800 * dayMs,
-        status: 'awakened',
-        isFavorite: false,
-      },
-      {
-        id: 'recent-tab',
-        batchId: 'recent-batch',
-        url: `${origin}/recent`,
-        title: 'Recent tab',
-        favicon: pageFavicon,
-        createdAt: currentTime - 5 * dayMs,
-        wakeTime: currentTime - 4 * dayMs,
-        wokeAt: currentTime - 3 * dayMs,
-        status: 'awakened',
-        isFavorite: false,
-      },
-    ];
-
-    const database = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('delayo-history', 1);
-      request.onupgradeneeded = () => {
-        const store = request.result.createObjectStore('records', { keyPath: 'id' });
-        store.createIndex('wokeAt', 'wokeAt');
-        store.createIndex('batchId', 'batchId');
-        store.createIndex('isFavorite', 'isFavorite');
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+    const context = await chromium.launchPersistentContext(
+      userDataDir,
+      launchOptions
+    );
+    launchedContext = context;
+    const pageErrors: string[] = [];
+    context.on('page', (page) => {
+      page.on('pageerror', (error) => {
+        pageErrors.push(`${page.url()}: ${error.message}`);
+        console.error(`Browser page error (${page.url()}):`, error);
+      });
+      page.on('console', (message) => {
+        if (message.type() === 'error') {
+          console.error(
+            `Browser console error (${page.url()}):`,
+            message.text()
+          );
+        }
+      });
     });
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction('records', 'readwrite');
-      for (const record of historyRecords) transaction.objectStore('records').put(record);
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-    });
-    database.close();
-  }, { favicon: `${siteOrigin}/favicon.svg`, now, day, siteOrigin });
-  await optionsPage.reload();
-  await optionsPage.goto(`${extensionOrigin}/public/html/options.html?tab=history`);
-  await expect(optionsPage.getByRole('heading', { name: 'History' })).toBeVisible();
-  await expect(optionsPage.getByText('Older favorite', { exact: true })).toBeVisible();
+    const serviceWorker =
+      context.serviceWorkers()[0] ??
+      (await context
+        .waitForEvent('serviceworker', { timeout: 2_000 })
+        .catch(() => undefined));
+    if (!serviceWorker) {
+      const debugPage = await context.newPage();
+      await debugPage.goto('chrome://extensions/');
+      await debugPage.waitForTimeout(1_000);
+      const extensionPageText = await debugPage
+        .locator('body')
+        .innerText()
+        .catch(() => '');
+      throw new Error(
+        `Delayo service worker did not start. chrome://extensions says: ${extensionPageText}`
+      );
+    }
+    const extensionOrigin = `chrome-extension://${new URL(serviceWorker.url()).hostname}`;
+    const optionsPage = await context.newPage();
+    await optionsPage.setViewportSize({ width: 1280, height: 950 });
+    await optionsPage.goto(`${extensionOrigin}/public/html/options.html`);
+    const bootstrapResult = await optionsPage.evaluate(async () =>
+      chrome.runtime.sendMessage({ action: 'reconcile-delayed-tabs' })
+    );
+    if (!bootstrapResult?.success) {
+      throw new Error(
+        'Delayo background did not finish bootstrapping before test setup'
+      );
+    }
+    await optionsPage.evaluate(
+      async ({
+        favicon: pageFavicon,
+        now: currentTime,
+        day: dayMs,
+        siteOrigin: origin,
+      }) => {
+        await chrome.storage.local.set({
+          savedLanguage: 'en',
+          theme: 'light',
+          onboardingCompleted: true,
+          historySettings: { retention: 'two-years', pauseMediaOnWake: false },
+          historyStorageWarning: false,
+          delayedTabs: [
+            {
+              id: 'pending-tab',
+              batchId: 'pending-batch',
+              url: `${origin}/article`,
+              title: 'Pending article',
+              favicon: pageFavicon,
+              createdAt: currentTime - dayMs,
+              wakeTime: currentTime + dayMs,
+              status: 'scheduled',
+            },
+          ],
+        });
 
-  return { context, extensionOrigin, optionsPage, userDataDir, server, siteOrigin, pageErrors };
+        const historyRecords = [
+          {
+            id: 'older-favorite',
+            batchId: 'old-favorite-batch',
+            url: `${origin}/favorite`,
+            title: 'Older favorite',
+            favicon: pageFavicon,
+            createdAt: currentTime - 900 * dayMs,
+            wakeTime: currentTime - 850 * dayMs,
+            wokeAt: currentTime - 800 * dayMs,
+            status: 'awakened',
+            isFavorite: true,
+          },
+          {
+            id: 'old-regular',
+            batchId: 'old-regular-batch',
+            url: `${origin}/old`,
+            title: 'Old regular tab',
+            favicon: pageFavicon,
+            createdAt: currentTime - 900 * dayMs,
+            wakeTime: currentTime - 850 * dayMs,
+            wokeAt: currentTime - 800 * dayMs,
+            status: 'awakened',
+            isFavorite: false,
+          },
+          {
+            id: 'recent-tab',
+            batchId: 'recent-batch',
+            url: `${origin}/recent`,
+            title: 'Recent tab',
+            favicon: pageFavicon,
+            createdAt: currentTime - 5 * dayMs,
+            wakeTime: currentTime - 4 * dayMs,
+            wokeAt: currentTime - 3 * dayMs,
+            status: 'awakened',
+            isFavorite: false,
+          },
+        ];
+
+        const database = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open('delayo-history', 1);
+          request.onupgradeneeded = () => {
+            const store = request.result.createObjectStore('records', {
+              keyPath: 'id',
+            });
+            store.createIndex('wokeAt', 'wokeAt');
+            store.createIndex('batchId', 'batchId');
+            store.createIndex('isFavorite', 'isFavorite');
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const transaction = database.transaction('records', 'readwrite');
+          for (const record of historyRecords)
+            transaction.objectStore('records').put(record);
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+        database.close();
+      },
+      { favicon: `${siteOrigin}/favicon.svg`, now, day, siteOrigin }
+    );
+    await optionsPage.reload();
+    await optionsPage.goto(
+      `${extensionOrigin}/public/html/options.html?tab=history`
+    );
+    await expect(
+      optionsPage.getByRole('heading', { name: 'History' })
+    ).toBeVisible();
+    await expect(
+      optionsPage.getByText('Older favorite', { exact: true })
+    ).toBeVisible();
+
+    return {
+      context,
+      extensionOrigin,
+      optionsPage,
+      userDataDir,
+      server,
+      siteOrigin,
+      pageErrors,
+    };
   } catch (error) {
     if (launchedContext) await launchedContext.close();
     await closeTestServer(server);
@@ -185,14 +243,18 @@ async function removeTestProfile(userDataDir: string): Promise<void> {
   const profilePath = resolvePath(userDataDir);
   const tempRoot = resolvePath(tmpdir());
   if (
-    profilePath.startsWith(`${tempRoot}${process.platform === 'win32' ? '\\' : '/'}`) &&
+    profilePath.startsWith(
+      `${tempRoot}${process.platform === 'win32' ? '\\' : '/'}`
+    ) &&
     basename(profilePath).startsWith('delayo-e2e-')
   ) {
     await rm(profilePath, { recursive: true, force: true });
   }
 }
 
-async function closeExtension(environment: E2EEnvironment | undefined): Promise<void> {
+async function closeExtension(
+  environment: E2EEnvironment | undefined
+): Promise<void> {
   if (!environment) return;
   await environment.context.close();
   await closeTestServer(environment.server);
@@ -203,30 +265,55 @@ test('history UI filters, revives muted tabs, groups selections and respects ret
   let environment: E2EEnvironment | undefined;
   try {
     environment = await launchExtension();
-    const { context, optionsPage, extensionOrigin, siteOrigin, pageErrors } = environment;
+    const { context, optionsPage, extensionOrigin, siteOrigin, pageErrors } =
+      environment;
     await mkdir(resolvePath('test-results'), { recursive: true });
 
-    await expect(optionsPage.getByText('Pending article', { exact: true })).toBeVisible();
+    await expect(
+      optionsPage.getByText('Pending article', { exact: true })
+    ).toBeVisible();
     expect(pageErrors).toEqual([]);
-    await optionsPage.getByRole('button', { name: 'Favorites', exact: true }).click();
-    await expect(optionsPage.getByText('Older favorite', { exact: true })).toBeVisible();
-    await expect(optionsPage.getByText('Old regular tab', { exact: true })).toHaveCount(0);
+    await optionsPage
+      .getByRole('button', { name: 'Favorites', exact: true })
+      .click();
+    await expect(
+      optionsPage.getByText('Older favorite', { exact: true })
+    ).toBeVisible();
+    await expect(
+      optionsPage.getByText('Old regular tab', { exact: true })
+    ).toHaveCount(0);
     await optionsPage.getByRole('button', { name: 'All', exact: true }).click();
-    await optionsPage.getByPlaceholder('Search by title or URL').fill('Old regular');
-    await expect(optionsPage.getByText('Old regular tab', { exact: true })).toBeVisible();
-    await expect(optionsPage.getByText('Older favorite', { exact: true })).toHaveCount(0);
+    await optionsPage
+      .getByPlaceholder('Search by title or URL')
+      .fill('Old regular');
+    await expect(
+      optionsPage.getByText('Old regular tab', { exact: true })
+    ).toBeVisible();
+    await expect(
+      optionsPage.getByText('Older favorite', { exact: true })
+    ).toHaveCount(0);
     await optionsPage.getByPlaceholder('Search by title or URL').fill('');
 
-    await optionsPage.screenshot({ path: 'test-results/delayo-history-desktop.png', fullPage: true });
+    await optionsPage.screenshot({
+      path: 'test-results/delayo-history-desktop.png',
+      fullPage: true,
+    });
     await optionsPage.setViewportSize({ width: 390, height: 844 });
-    await optionsPage.screenshot({ path: 'test-results/delayo-history-mobile.png', fullPage: true });
+    await optionsPage.screenshot({
+      path: 'test-results/delayo-history-mobile.png',
+      fullPage: true,
+    });
     await optionsPage.setViewportSize({ width: 1280, height: 950 });
     const viewportOverflow = await optionsPage.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth
     );
     expect(viewportOverflow).toBe(false);
 
-    const favoriteRow = optionsPage.locator('li').filter({ hasText: 'Older favorite' });
+    const favoriteRow = optionsPage
+      .locator('li')
+      .filter({ hasText: 'Older favorite' });
     const singleOpen = context.waitForEvent('page');
     await favoriteRow.getByRole('button', { name: 'Open in new tab' }).click();
     const favoriteTab = await singleOpen;
@@ -242,9 +329,13 @@ test('history UI filters, revives muted tabs, groups selections and respects ret
 
     await optionsPage.getByLabel('Select tab: Older favorite').check();
     await optionsPage.getByLabel('Select tab: Recent tab').check();
-    await optionsPage.getByPlaceholder('Chrome group name (optional)').fill('Research tabs');
+    await optionsPage
+      .getByPlaceholder('Chrome group name (optional)')
+      .fill('Research tabs');
     const groupedPages = context.waitForEvent('page');
-    await optionsPage.getByRole('button', { name: 'Open selected (2)' }).click();
+    await optionsPage
+      .getByRole('button', { name: 'Open selected (2)' })
+      .click();
     await groupedPages;
     await expect
       .poll(() =>
@@ -256,7 +347,12 @@ test('history UI filters, revives muted tabs, groups selections and respects ret
           return {
             groupedCount: grouped.length,
             uniqueGroupCount: new Set(grouped.map((tab) => tab.groupId)).size,
-            tabs: matching.map(({ id, url, groupId, active }) => ({ id, url, groupId, active })),
+            tabs: matching.map(({ id, url, groupId, active }) => ({
+              id,
+              url,
+              groupId,
+              active,
+            })),
           };
         }, siteOrigin)
       )
@@ -264,22 +360,34 @@ test('history UI filters, revives muted tabs, groups selections and respects ret
     await expect
       .poll(() =>
         optionsPage.evaluate(async () =>
-          (await chrome.tabGroups.query({})).some((group) => group.title === 'Research tabs')
+          (await chrome.tabGroups.query({})).some(
+            (group) => group.title === 'Research tabs'
+          )
         )
       )
       .toBe(true);
 
     await optionsPage.locator('#history-retention').selectOption('one-year');
-    await expect(optionsPage.getByText('Old regular tab', { exact: true })).toHaveCount(0);
-    await expect(optionsPage.getByText('Older favorite', { exact: true })).toBeVisible();
+    await expect(
+      optionsPage.getByText('Old regular tab', { exact: true })
+    ).toHaveCount(0);
+    await expect(
+      optionsPage.getByText('Older favorite', { exact: true })
+    ).toBeVisible();
 
     optionsPage.once('dialog', (dialog) => void dialog.dismiss());
     await optionsPage.getByRole('button', { name: 'Clear history' }).click();
-    await expect(optionsPage.getByText('Older favorite', { exact: true })).toBeVisible();
+    await expect(
+      optionsPage.getByText('Older favorite', { exact: true })
+    ).toBeVisible();
     optionsPage.once('dialog', (dialog) => void dialog.accept());
     await optionsPage.getByRole('button', { name: 'Clear history' }).click();
-    await expect(optionsPage.getByText('Older favorite', { exact: true })).toHaveCount(0);
-    await expect(optionsPage.getByText('Pending article', { exact: true })).toBeVisible();
+    await expect(
+      optionsPage.getByText('Older favorite', { exact: true })
+    ).toHaveCount(0);
+    await expect(
+      optionsPage.getByText('Pending article', { exact: true })
+    ).toBeVisible();
     expect(pageErrors).toEqual([]);
 
     expect(optionsPage.url().startsWith(`${extensionOrigin}/`)).toBe(true);
@@ -292,7 +400,8 @@ test('favorites import rejects executable URLs and popup exposes the history sho
   let environment: E2EEnvironment | undefined;
   try {
     environment = await launchExtension();
-    const { context, optionsPage, extensionOrigin, siteOrigin, pageErrors } = environment;
+    const { context, optionsPage, extensionOrigin, siteOrigin, pageErrors } =
+      environment;
     const backup = {
       schemaVersion: 1,
       exportedAt: now,
@@ -340,32 +449,52 @@ test('favorites import rejects executable URLs and popup exposes the history sho
       buffer: Buffer.from(JSON.stringify(backup)),
     });
     await expect(optionsPage.getByText('Imported 2 favorites.')).toBeVisible();
-    await expect(optionsPage.getByText('Imported safe favorite', { exact: true })).toBeVisible();
-    await expect(optionsPage.getByText('Imported favorite without remote icon', { exact: true })).toBeVisible();
-    await expect(optionsPage.getByText('Must not be imported', { exact: true })).toHaveCount(0);
-    await expect(optionsPage.locator('img[src="https://tracker.invalid/pixel.png"]')).toHaveCount(0);
+    await expect(
+      optionsPage.getByText('Imported safe favorite', { exact: true })
+    ).toBeVisible();
+    await expect(
+      optionsPage.getByText('Imported favorite without remote icon', {
+        exact: true,
+      })
+    ).toBeVisible();
+    await expect(
+      optionsPage.getByText('Must not be imported', { exact: true })
+    ).toHaveCount(0);
+    await expect(
+      optionsPage.locator('img[src="https://tracker.invalid/pixel.png"]')
+    ).toHaveCount(0);
 
     const downloadPromise = optionsPage.waitForEvent('download');
     await optionsPage.getByRole('button', { name: 'Export favorites' }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/^delayo-favorites-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(download.suggestedFilename()).toMatch(
+      /^delayo-favorites-\d{4}-\d{2}-\d{2}\.json$/
+    );
 
     const popup = await context.newPage();
     await popup.goto(`${extensionOrigin}/public/html/popup.html`);
     await popup.getByRole('link', { name: 'Settings' }).click();
-    await expect(popup.getByRole('checkbox', { name: 'Mute tabs when they wake up' })).toBeChecked();
+    await expect(
+      popup.getByRole('checkbox', { name: 'Mute tabs when they wake up' })
+    ).toBeChecked();
     await popup.getByRole('tab', { name: 'History' }).click();
     await expect(popup.locator('#popup-history-retention')).toBeVisible();
-    await expect(popup.getByText('Imported safe favorite', { exact: true })).toBeVisible();
+    await expect(
+      popup.getByText('Imported safe favorite', { exact: true })
+    ).toBeVisible();
     await popup.getByRole('link', { name: 'Back' }).click();
     await popup.getByRole('link', { name: 'Manage Delayed Tabs' }).click();
     const historyPagePromise = context.waitForEvent('page');
     await popup.getByRole('button', { name: 'History' }).click();
     const historyPage = await historyPagePromise;
     await historyPage.waitForURL(
-      (url) => url.pathname.endsWith('/public/html/options.html') && url.searchParams.get('tab') === 'history'
+      (url) =>
+        url.pathname.endsWith('/public/html/options.html') &&
+        url.searchParams.get('tab') === 'history'
     );
-    await expect(historyPage.getByRole('heading', { name: 'History' })).toBeVisible();
+    await expect(
+      historyPage.getByRole('heading', { name: 'History' })
+    ).toBeVisible();
     expect(pageErrors).toEqual([]);
   } finally {
     await closeExtension(environment);
