@@ -3,7 +3,7 @@
   "displayName": "Delayo",
   "description": "Snooze tabs, boost focus, and declutter your browser. Fast, modern, and 100% privacy-first Chrome extension.",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",

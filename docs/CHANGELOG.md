@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## 2.0.1 (2026-12-18)
+
+### Fixes
+
+- initialize theme synchronously before first paint (`theme-init.js`), cache explicit theme choices locally, and share reactive theme state across extension views to eliminate light-theme dark flicker on dark OS themes
+- move `tabGroups` from required `permissions` to `optional_permissions` so v1.x extensions auto-update cleanly without being disabled by Chrome while still grouping reopened tabs via `tabs.group` and requesting `tabGroups` only when naming a Chrome group
+
 ## 2.0.0 (2026-12-17)
 
 ### Visual & Brand Overhaul

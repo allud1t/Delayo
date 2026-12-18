@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-5-blue?logo=typescript&logoColor=white" alt="TypeScript 5" />
   <img src="https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/Chrome_Web_Store-v2.0.0-orange?logo=googlechrome&logoColor=white" alt="Chrome Web Store" />
+  <img src="https://img.shields.io/badge/Chrome_Web_Store-v2.0.1-orange?logo=googlechrome&logoColor=white" alt="Chrome Web Store" />
 </p>
 
 <p align="center">
