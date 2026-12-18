@@ -18,7 +18,7 @@ const FORBIDDEN_TOP_LEVEL_DIRS = new Set([
   'src',
 ]);
 
-const REQUIRED_LOCALES = ['en', 'pt', 'es'];
+const REQUIRED_LOCALES = ['en', 'pt_BR', 'es'];
 
 function walkRelativeFiles(rootDir, currentDir = rootDir, result = []) {
   const entries = readdirSync(currentDir, { withFileTypes: true });
@@ -106,6 +106,11 @@ export function validateExtensionPackageDir({
     if (FORBIDDEN_TOP_LEVEL_DIRS.has(topLevel)) {
       throw new Error(
         `Unexpected non-distribution directory "${topLevel}/" in extension package (${relPath}).`
+      );
+    }
+    if (relPath.startsWith('_locales/pt/')) {
+      throw new Error(
+        `Unsupported generic locale "${relPath}". Chrome Web Store requires regional pt_BR/pt_PT locale directories.`
       );
     }
     if (

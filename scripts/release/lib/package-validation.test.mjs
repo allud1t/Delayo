@@ -16,7 +16,7 @@ function makeTempDist() {
 function writeMinimalValidDist(distDir, version = '2.0.0') {
   mkdirSync(path.join(distDir, 'public', 'html'), { recursive: true });
   mkdirSync(path.join(distDir, 'icons'), { recursive: true });
-  for (const locale of ['en', 'pt', 'es']) {
+  for (const locale of ['en', 'pt_BR', 'es']) {
     mkdirSync(path.join(distDir, '_locales', locale), { recursive: true });
     writeFileSync(path.join(distDir, '_locales', locale, 'messages.json'), '{}');
   }
