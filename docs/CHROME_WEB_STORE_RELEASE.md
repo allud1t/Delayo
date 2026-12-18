@@ -60,15 +60,18 @@ The V2 workflow uses the official `googleapis` Node.js client, generated from th
 
 ### `upload_only`
 
-- Runs full validation.
-- Uploads the package to the Chrome Web Store as a draft.
+- Requires Chrome Web Store API v2 and a configured `CWS_PUBLISHER_ID`.
+- Reads the current item status before uploading.
+- Stops if a revision is pending review, staged for publication, or an earlier package upload is still processing.
+- Checks that the release version is newer than every published or submitted revision.
+- Uploads the package and waits for asynchronous processing to finish.
 - Does not submit for review.
 
 ### `upload_and_publish` (Default on Git Tag)
 
-- Runs full validation.
-- Uploads the package to the Chrome Web Store.
-- Submits the revision for review.
+- Uses the same preflight, version, and upload completion checks as `upload_only`.
+- Submits for review only after the API confirms the upload succeeded and the uploaded version matches the release.
+- Stops if the API does not confirm the submission state.
 
 ---
 
@@ -89,4 +92,6 @@ Pushing a `v*.*.*` tag also automatically creates/updates the matching GitHub Re
 2. Click **Run workflow**.
 3. Select the branch (`main`), desired `release_mode` (`validate_only`, `upload_only`, or `upload_and_publish`), `auth_mode`, and `api_version` (`auto`, `v2`, or `v1.1`).
 
-Use `auto` for normal releases. Use `oauth` to explicitly test the owner refresh-token path without removing the WIF secrets. Use `wif` to test Workload Identity Federation directly.
+Use `auto` for normal releases. Use `oauth` to explicitly test the owner refresh-token path without removing the WIF secrets. Use `wif` to test Workload Identity Federation directly. API v1.1 remains available for read-only status checks; uploads require API v2 so the workflow can protect pending revisions and enforce version ordering.
+
+Tag-triggered releases run only when a version tag is created. Updating or force-pushing an existing tag does not start a store upload or submission.

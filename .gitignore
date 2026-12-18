@@ -87,3 +87,8 @@ src/**/*.d.ts
 
 # 🔄 Versionamento
 !CHANGELOG.md
+
+# Material promocional local, não destinado ao repositório público
+/docs/marketing/
+/docs/CHROME_WEB_STORE_LISTING.md
+/reddit-post-drafts.local.md

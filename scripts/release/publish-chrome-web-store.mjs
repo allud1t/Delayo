@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   fetchItemStatusWithGoogleApi,
@@ -14,6 +15,14 @@ import {
   publishExtensionRevision,
   uploadExtensionPackage,
 } from './lib/chrome-web-store.mjs';
+import {
+  assertSafeToUpload,
+  assertUploadedVersion,
+  assertUploadSucceeded,
+  summarizeItemStatus,
+  summarizeUploadResult,
+  waitForUploadCompletion,
+} from './lib/release-safety.mjs';
 
 function requireEnv(name) {
   const value = process.env[name];
@@ -32,26 +41,6 @@ function appendStepSummary(lines) {
   }
 
   appendFileSync(summaryPath, `${lines.join('\n')}\n`, 'utf8');
-}
-
-function assertUploadSucceeded(body) {
-  if (body?.uploadState !== 'FAILURE') {
-    return;
-  }
-
-  const details = Array.isArray(body.itemError)
-    ? body.itemError.join('; ')
-    : JSON.stringify(body);
-  throw new Error(`Chrome Web Store rejected the upload: ${details}`);
-}
-
-async function tryFetchStatus(fetchStatus, params, label) {
-  try {
-    return await fetchStatus(params);
-  } catch (error) {
-    console.warn(`${label} status fetch failed:`, error);
-    return null;
-  }
 }
 
 async function resolveAccessToken() {
@@ -79,10 +68,12 @@ async function resolveAccessToken() {
   );
 }
 
-async function main() {
+export async function main({ sleep } = {}) {
   const accessToken = await resolveAccessToken();
   const extensionId = requireEnv('CWS_EXTENSION_ID');
-  const requestedApiVersion = (process.env.CWS_API_VERSION || 'auto').toLowerCase();
+  const requestedApiVersion = (
+    process.env.CWS_API_VERSION || 'auto'
+  ).toLowerCase();
   if (!['auto', 'v2', 'v1.1'].includes(requestedApiVersion)) {
     throw new Error('CWS_API_VERSION must be auto, v2, or v1.1.');
   }
@@ -129,7 +120,8 @@ async function main() {
       extensionId,
       publisherId,
     });
-    console.log('Item status:', JSON.stringify(currentStatus.body, null, 2));
+    const statusSummary = summarizeItemStatus(currentStatus.body);
+    console.log('Item status:', JSON.stringify(statusSummary, null, 2));
     appendStepSummary([
       '## Chrome Web Store Status Check',
       '',
@@ -137,9 +129,37 @@ async function main() {
       `- API Mode: \`${publisherId ? 'v2 (Publisher)' : 'v1.1 (OAuth2)'}\``,
       `- API Client: \`${apiClient}\``,
       `- Status fetch succeeded: \`yes\``,
+      `- Published revision: \`${statusSummary.publishedState ?? 'none'} (${statusSummary.publishedVersions.join(', ') || 'no version data'})\``,
+      `- Submitted revision: \`${statusSummary.submittedState ?? 'none'} (${statusSummary.submittedVersions.join(', ') || 'no version data'})\``,
+      `- Last async upload: \`${statusSummary.lastAsyncUploadState ?? 'none'}\``,
     ]);
     return;
   }
+
+  if (!publisherId || apiClient !== 'googleapis') {
+    throw new Error(
+      'Safe uploads require Chrome Web Store API v2 with CWS_PUBLISHER_ID; v1.1 remains available for read-only status checks.'
+    );
+  }
+
+  const releaseVersion = requireEnv('CWS_RELEASE_VERSION');
+  const statusParams = {
+    accessToken,
+    extensionId,
+    publisherId,
+  };
+  console.log('Checking current Chrome Web Store state before upload...');
+  const preflightStatus = await fetchStatus(statusParams);
+  const preflightSummary = assertSafeToUpload(
+    preflightStatus.body,
+    releaseVersion
+  );
+  if (preflightSummary.takenDown || preflightSummary.warned) {
+    throw new Error(
+      `Chrome Web Store item requires attention (takenDown=${preflightSummary.takenDown}, warned=${preflightSummary.warned}); refusing to upload.`
+    );
+  }
+  console.log('Preflight passed:', JSON.stringify(preflightSummary, null, 2));
 
   const zipFile = path.resolve(requireEnv('CWS_ZIP_FILE'));
   if (!existsSync(zipFile)) {
@@ -157,21 +177,24 @@ async function main() {
     publisherId,
     zipBuffer,
   });
-  console.log('Upload result:', JSON.stringify(uploadResult.body, null, 2));
-  assertUploadSucceeded(uploadResult.body);
-
-  const statusAfterUpload = await tryFetchStatus(
-    fetchStatus,
-    {
-      accessToken,
-      extensionId,
-      publisherId,
-    },
-    'Upload'
+  console.log(
+    'Upload result:',
+    JSON.stringify(summarizeUploadResult(uploadResult.body), null, 2)
   );
+  const initialUploadState = assertUploadSucceeded(uploadResult.body);
+  const completedUploadBody = await waitForUploadCompletion({
+    uploadBody: uploadResult.body,
+    fetchStatus,
+    statusParams,
+    ...(sleep ? { sleep } : {}),
+  });
+  assertUploadedVersion(completedUploadBody, releaseVersion, {
+    requireVersion:
+      initialUploadState !== 'IN_PROGRESS' &&
+      initialUploadState !== 'UPLOAD_IN_PROGRESS',
+  });
 
   let publishResult = null;
-  let statusAfterPublish = null;
 
   if (shouldPublish) {
     console.log('Submitting extension for review/publish...');
@@ -180,17 +203,22 @@ async function main() {
       extensionId,
       publisherId,
     });
-    console.log('Publish result:', JSON.stringify(publishResult.body, null, 2));
-
-    statusAfterPublish = await tryFetchStatus(
-      fetchStatus,
-      {
-        accessToken,
-        extensionId,
-        publisherId,
-      },
-      'Publish'
+    console.log(
+      'Publish result:',
+      JSON.stringify(
+        {
+          itemId: publishResult.body?.itemId ?? null,
+          state: publishResult.body?.state ?? null,
+        },
+        null,
+        2
+      )
     );
+    if (publishResult.body?.state !== 'PENDING_REVIEW') {
+      throw new Error(
+        `Chrome Web Store did not confirm submission for review (state=${publishResult.body?.state ?? 'missing'}). Check the Developer Dashboard before retrying.`
+      );
+    }
   }
 
   const output = {
@@ -199,10 +227,13 @@ async function main() {
     apiClient,
     publishSubmitted: shouldPublish,
     zipFile,
-    uploadResult: uploadResult.body,
-    statusAfterUpload: statusAfterUpload?.body ?? null,
-    publishResult: publishResult?.body ?? null,
-    statusAfterPublish: statusAfterPublish?.body ?? null,
+    uploadResult: summarizeUploadResult(completedUploadBody),
+    publishResult: publishResult
+      ? {
+          itemId: publishResult.body?.itemId ?? null,
+          state: publishResult.body?.state ?? null,
+        }
+      : null,
   };
 
   console.log('Release execution summary:');
@@ -222,7 +253,12 @@ async function main() {
   appendStepSummary(summaryLines);
 }
 
-main().catch((error) => {
-  console.error('Release failed:', error);
-  process.exitCode = 1;
-});
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main().catch((error) => {
+    console.error('Release failed:', error);
+    process.exitCode = 1;
+  });
+}
