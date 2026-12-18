@@ -1,4 +1,4 @@
-# Delayo Design System (`antigravity_` Proposal)
+# Delayo Design System (v2.0.0)
 
 ## Creative Direction & Reference Lineage
 This visual overhaul re-architects Delayo across three surfaces — **Extension Popup** (`Operate`), **Options Workspace** (`Operate`), and **Public Landing Page** (`Persuade`) — grounded in live visual research from **Awwwards**, **Siteinspire**, and **Site of Sites**:
