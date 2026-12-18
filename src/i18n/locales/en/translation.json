@@ -267,7 +267,9 @@
     "waitingUntil": "Opens {{date}}",
     "status": "Status",
     "actions": "Actions",
-    "storageUsage": "History storage: {{used}} of {{limit}} MB"
+    "storageUsage": "History storage: {{used}} of {{limit}} MB",
+    "showMore": "Show more ({{count}} remaining)",
+    "showingCount": "Showing {{shown}} of {{total}}"
   },
   "options": {
     "links": {

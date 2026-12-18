@@ -18,6 +18,7 @@ function SettingsView(): React.ReactElement {
   const { delayedTabs, refresh, wakeDelayedTabs } = useDelayedTabs();
   const [activeSection, setActiveSection] =
     useState<SettingsSection>('general');
+  const [hasOpenedHistory, setHasOpenedHistory] = useState(false);
   const tabRefs = useRef<Record<SettingsSection, HTMLButtonElement | null>>({
     general: null,
     history: null,
@@ -41,8 +42,15 @@ function SettingsView(): React.ReactElement {
   const isSectionActive = (section: SettingsSection): boolean =>
     activeSection === section;
 
-  const focusSection = (section: SettingsSection): void => {
+  const selectSection = (section: SettingsSection): void => {
+    if (section === 'history') {
+      setHasOpenedHistory(true);
+    }
     setActiveSection(section);
+  };
+
+  const focusSection = (section: SettingsSection): void => {
+    selectSection(section);
     tabRefs.current[section]?.focus();
   };
 
@@ -104,7 +112,7 @@ function SettingsView(): React.ReactElement {
                   ? 'border border-[var(--dl-border-strong)] bg-[var(--dl-surface)] font-semibold text-[var(--dl-ink)] shadow-sm'
                   : 'border border-transparent text-[var(--dl-ink-secondary)] hover:text-[var(--dl-ink)]'
               }`}
-              onClick={() => setActiveSection(section)}
+              onClick={() => selectSection(section)}
               onKeyDown={handleTabKeyDown}
             >
               {label}
@@ -155,14 +163,16 @@ function SettingsView(): React.ReactElement {
           hidden={!isSectionActive('history')}
           className='pb-1'
         >
-          <HistoryView
-            delayedTabs={delayedTabs}
-            isPopup={true}
-            onWakePending={async (tabId) => {
-              await wakeDelayedTabs([tabId]);
-              await refresh();
-            }}
-          />
+          {(isSectionActive('history') || hasOpenedHistory) && (
+            <HistoryView
+              delayedTabs={delayedTabs}
+              isPopup={true}
+              onWakePending={async (tabId) => {
+                await wakeDelayedTabs([tabId]);
+                await refresh();
+              }}
+            />
+          )}
         </section>
 
         <section

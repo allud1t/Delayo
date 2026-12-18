@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { formatTimeLeft } from './dateTime';
+import { formatClockTime, formatDateTime, formatTimeLeft } from './dateTime';
 
 const labels = {
   day: 'd',
@@ -42,5 +42,28 @@ describe('dateTime', () => {
     );
 
     vi.useRealTimers();
+  });
+
+  it('reuses cached Intl.DateTimeFormat instances across repeated calls', () => {
+    const RealDateTimeFormat = Intl.DateTimeFormat;
+    const spy = vi
+      .spyOn(Intl, 'DateTimeFormat')
+      .mockImplementation(function (this: unknown, ...args: Parameters<typeof Intl.DateTimeFormat>) {
+        return new RealDateTimeFormat(...args);
+      } as unknown as typeof Intl.DateTimeFormat);
+    const timestamp = Date.parse('2026-06-15T14:30:00.000Z');
+
+    const firstDateTime = formatDateTime(timestamp, 'en-US');
+    const secondDateTime = formatDateTime(timestamp + 60_000, 'en-US');
+    const firstClock = formatClockTime(timestamp, 'en-US');
+    const secondClock = formatClockTime(timestamp + 60_000, 'en-US');
+
+    expect(firstDateTime).toBeTruthy();
+    expect(secondDateTime).toBeTruthy();
+    expect(firstClock).toBeTruthy();
+    expect(secondClock).toBeTruthy();
+    expect(spy).toHaveBeenCalledTimes(2);
+
+    spy.mockRestore();
   });
 });

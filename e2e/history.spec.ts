@@ -652,3 +652,63 @@ test('light theme never flickers to dark across popup routes and options tabs wh
     await closeExtension(environment);
   }
 });
+
+test('history pagination limits initial DOM and searches across all pages', async () => {
+  const environment = await launchExtension();
+  try {
+    const { optionsPage, siteOrigin, pageErrors } = environment;
+
+    await optionsPage.evaluate(async (origin) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = window.indexedDB.open('delayo-history', 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction('records', 'readwrite');
+      const store = tx.objectStore('records');
+      const baseTime = Date.parse('2026-12-17T12:00:00.000Z');
+      for (let idx = 1; idx <= 61; idx += 1) {
+        const ts = baseTime - idx * 60_000;
+        store.put({
+          id: `paged-${idx}`,
+          batchId: 'paged-batch',
+          url: `${origin}/paged/${idx}`,
+          title: `Paged entry ${idx}`,
+          createdAt: ts - 1_000,
+          wakeTime: ts,
+          wokeAt: ts,
+          status: 'awakened',
+          isFavorite: false,
+        });
+      }
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }, siteOrigin);
+
+    await optionsPage.reload();
+    await optionsPage.getByRole('button', { name: 'History', exact: true }).click();
+
+    await expect(optionsPage.getByText('Showing 50 of 65')).toBeVisible();
+    await expect(optionsPage.getByText('Paged entry 61', { exact: true })).toHaveCount(0);
+
+    await optionsPage
+      .getByRole('button', { name: 'Show more (15 remaining)' })
+      .click();
+    await expect(
+      optionsPage.getByText('Paged entry 61', { exact: true })
+    ).toBeVisible();
+
+    await optionsPage.getByPlaceholder('Search by title or URL').fill('Paged entry 61');
+    await expect(
+      optionsPage.getByText('Paged entry 61', { exact: true })
+    ).toBeVisible();
+    await expect(optionsPage.getByRole('button', { name: /Show more/ })).toHaveCount(0);
+
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await closeExtension(environment);
+  }
+});

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import useDelayedTabs from '@hooks/useDelayedTabs';
+import useIsDesktopViewport from '@hooks/useIsDesktopViewport';
 import { formatDateTime, formatTimeLeft } from '@utils/dateTime';
 import {
   extractTabDomain,
@@ -23,6 +24,7 @@ import {
   TrashIcon,
 } from '../../components/icons/DelayoIcons';
 import LanguageSelector from '../../components/LanguageSelector';
+import ListPaginationFooter from '../../components/ListPaginationFooter';
 import ProductivityStats from '../../components/ProductivityStats';
 import '../../i18n';
 
@@ -30,9 +32,15 @@ import DelaySettingsComponent from './DelaySettings';
 import HistoryView from './HistoryView';
 import './options.css';
 
+const OPTIONS_QUEUE_PAGE_SIZE = 100;
+
 function Options(): React.ReactElement {
   const { delayedTabs, loading, refresh, removeDelayedTabs, wakeDelayedTabs } =
     useDelayedTabs();
+  const isDesktop = useIsDesktopViewport();
+  const [visibleDelayedCount, setVisibleDelayedCount] = useState(
+    OPTIONS_QUEUE_PAGE_SIZE
+  );
   const [activeTab, setActiveTab] = useState<
     'tabs' | 'settings' | 'stats' | 'history'
   >(() => {
@@ -96,6 +104,12 @@ function Options(): React.ReactElement {
   const allSelected =
     delayedTabs.length > 0 && selectedTabs.length === delayedTabs.length;
 
+  const selectedTabSet = useMemo(() => new Set(selectedTabs), [selectedTabs]);
+  const visibleDelayedTabs = useMemo(
+    () => delayedTabs.slice(0, visibleDelayedCount),
+    [delayedTabs, visibleDelayedCount]
+  );
+
   const renderLoading = (): React.ReactElement => (
     <div className='dl-card space-y-3 p-6'>
       {Array.from({ length: 4 }).map((_, idx) => (
@@ -151,10 +165,11 @@ function Options(): React.ReactElement {
 
       {/* Table Surface */}
       <div className='dl-card overflow-hidden'>
-        {/* Mobile Card Queue (<640px) */}
-        <div className='divide-y divide-[var(--dl-border)] sm:hidden'>
-          {delayedTabs.map((tab) => {
-            const isSelected = selectedTabs.includes(tab.id);
+        {!isDesktop ? (
+          /* Mobile Card Queue (<640px) */
+          <div className='divide-y divide-[var(--dl-border)]'>
+            {visibleDelayedTabs.map((tab) => {
+              const isSelected = selectedTabSet.has(tab.id);
             const domain = extractTabDomain(tab.url);
             const showFavicon =
               isRenderableFaviconUrl(tab.favicon) && !failedFavicons[tab.id];
@@ -262,52 +277,52 @@ function Options(): React.ReactElement {
               </div>
             );
           })}
-        </div>
-
-        {/* Desktop Table Queue (>=640px) */}
-        <div className='hidden w-full overflow-x-auto sm:block'>
-          <table className='w-full border-collapse text-left'>
-            <thead>
-              <tr className='border-b border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] text-xs font-semibold uppercase tracking-wider text-[var(--dl-ink-muted)]'>
-                <th className='w-10 px-3.5 py-3'>
-                  <label className='relative inline-flex cursor-pointer items-center'>
-                    <span className='sr-only'>{t('manageTabs.selectAll')}</span>
-                    <input
-                      type='checkbox'
-                      className='sr-only'
-                      checked={allSelected}
-                      onChange={() =>
-                        setSelectedTabs(
-                          allSelected ? [] : delayedTabs.map((tab) => tab.id)
-                        )
-                      }
-                    />
-                    <span
-                      className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${
-                        allSelected
-                          ? 'border-[var(--dl-ember)] bg-[var(--dl-ember)] text-[var(--dl-ember-ink)]'
-                          : 'border-[var(--dl-border-strong)] bg-[var(--dl-surface)] text-transparent'
-                      }`}
-                    >
-                      <CheckIcon size={12} />
-                    </span>
-                  </label>
-                </th>
-                <th className='px-3 py-3'>{t('common.tabs')}</th>
-                <th className='whitespace-nowrap px-3 py-3'>
-                  {t('manageTabs.delayedUntil')}
-                </th>
-                <th className='whitespace-nowrap px-3 py-3'>
-                  {t('manageTabs.timeLeft')}
-                </th>
-                <th className='whitespace-nowrap pl-3 pr-4 py-3 text-right'>
-                  {t('manageTabs.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className='divide-y divide-[var(--dl-border)]'>
-              {delayedTabs.map((tab) => {
-                const isSelected = selectedTabs.includes(tab.id);
+          </div>
+        ) : (
+          /* Desktop Table Queue (>=640px) */
+          <div className='w-full overflow-x-auto'>
+            <table className='w-full border-collapse text-left'>
+              <thead>
+                <tr className='border-b border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] text-xs font-semibold uppercase tracking-wider text-[var(--dl-ink-muted)]'>
+                  <th className='w-10 px-3.5 py-3'>
+                    <label className='relative inline-flex cursor-pointer items-center'>
+                      <span className='sr-only'>{t('manageTabs.selectAll')}</span>
+                      <input
+                        type='checkbox'
+                        className='sr-only'
+                        checked={allSelected}
+                        onChange={() =>
+                          setSelectedTabs(
+                            allSelected ? [] : delayedTabs.map((tab) => tab.id)
+                          )
+                        }
+                      />
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${
+                          allSelected
+                            ? 'border-[var(--dl-ember)] bg-[var(--dl-ember)] text-[var(--dl-ember-ink)]'
+                            : 'border-[var(--dl-border-strong)] bg-[var(--dl-surface)] text-transparent'
+                        }`}
+                      >
+                        <CheckIcon size={12} />
+                      </span>
+                    </label>
+                  </th>
+                  <th className='px-3 py-3'>{t('common.tabs')}</th>
+                  <th className='whitespace-nowrap px-3 py-3'>
+                    {t('manageTabs.delayedUntil')}
+                  </th>
+                  <th className='whitespace-nowrap px-3 py-3'>
+                    {t('manageTabs.timeLeft')}
+                  </th>
+                  <th className='whitespace-nowrap pl-3 pr-4 py-3 text-right'>
+                    {t('manageTabs.actions')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className='divide-y divide-[var(--dl-border)]'>
+                {visibleDelayedTabs.map((tab) => {
+                  const isSelected = selectedTabSet.has(tab.id);
                 const domain = extractTabDomain(tab.url);
                 const showFavicon =
                   isRenderableFaviconUrl(tab.favicon) && !failedFavicons[tab.id];
@@ -431,6 +446,18 @@ function Options(): React.ReactElement {
             </tbody>
           </table>
         </div>
+        )}
+
+        <ListPaginationFooter
+          shown={visibleDelayedTabs.length}
+          total={delayedTabs.length}
+          pageSize={OPTIONS_QUEUE_PAGE_SIZE}
+          onShowMore={() =>
+            setVisibleDelayedCount(
+              (current) => current + OPTIONS_QUEUE_PAGE_SIZE
+            )
+          }
+        />
 
         {selectedTabs.length > 0 && (
           <div className='flex items-center justify-between gap-3 border-t border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] px-4 py-3'>

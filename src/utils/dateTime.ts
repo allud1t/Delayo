@@ -5,19 +5,46 @@ interface TimeLeftLabels {
   now: string;
 }
 
+const MAX_DATE_FORMATTERS = 32;
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getCachedDateTimeFormat(
+  locale: string,
+  cacheKeySuffix: string,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  const key = `${locale}|${cacheKeySuffix}`;
+  const cached = dateFormatterCache.get(key);
+  if (cached) {
+    return cached;
+  }
+
+  if (dateFormatterCache.size >= MAX_DATE_FORMATTERS) {
+    const oldestKey = dateFormatterCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      dateFormatterCache.delete(oldestKey);
+    }
+  }
+
+  const formatter = new Intl.DateTimeFormat(locale, options);
+  dateFormatterCache.set(key, formatter);
+  return formatter;
+}
+
 function shouldUseHour12(locale: string): boolean {
   return locale.startsWith('en');
 }
 
 export function formatDateTime(timestamp: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
+  const hour12 = shouldUseHour12(locale);
+  return getCachedDateTimeFormat(locale, `datetime:${hour12}`, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: shouldUseHour12(locale),
-  }).format(new Date(timestamp));
+    hour12,
+  }).format(timestamp);
 }
 
 export function formatCalendarDate(
@@ -25,15 +52,22 @@ export function formatCalendarDate(
   locale: string,
   options: Intl.DateTimeFormatOptions
 ): string {
-  return new Intl.DateTimeFormat(locale, options).format(new Date(timestamp));
+  const optionsKey = Object.keys(options)
+    .sort()
+    .map((key) => `${key}:${String(options[key as keyof Intl.DateTimeFormatOptions])}`)
+    .join(',');
+  return getCachedDateTimeFormat(locale, `calendar:${optionsKey}`, options).format(
+    timestamp
+  );
 }
 
 export function formatClockTime(timestamp: number, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
+  const hour12 = shouldUseHour12(locale);
+  return getCachedDateTimeFormat(locale, `clock:${hour12}`, {
     hour: '2-digit',
     minute: '2-digit',
-    hour12: shouldUseHour12(locale),
-  }).format(new Date(timestamp));
+    hour12,
+  }).format(timestamp);
 }
 
 export function formatTimeLeft(

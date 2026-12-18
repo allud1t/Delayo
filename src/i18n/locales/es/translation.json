@@ -267,7 +267,9 @@
     "waitingUntil": "Se abre {{date}}",
     "status": "Estado",
     "actions": "Acciones",
-    "storageUsage": "Almacenamiento del historial: {{used}} de {{limit}} MB"
+    "storageUsage": "Almacenamiento del historial: {{used}} de {{limit}} MB",
+    "showMore": "Mostrar más ({{count}} restantes)",
+    "showingCount": "Mostrando {{shown}} de {{total}}"
   },
   "options": {
     "links": {

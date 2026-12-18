@@ -36,6 +36,7 @@ import {
   TrashIcon,
   UploadIcon,
 } from '../../components/icons/DelayoIcons';
+import ListPaginationFooter from '../../components/ListPaginationFooter';
 import WakeAudioSettings from '../../components/WakeAudioSettings';
 
 type HistoryFilter = 'all' | 'waiting' | 'awakened' | 'favorites';
@@ -56,8 +57,11 @@ interface HistoryRow {
   wokeAt?: number;
   status: 'waiting' | 'awakened';
   isFavorite: boolean;
+  searchText: string;
   record?: DeferredHistoryRecord;
 }
+
+const HISTORY_PAGE_SIZE = 50;
 
 const repository: DeferredHistoryRepository = createDeferredHistoryRepository();
 
@@ -89,6 +93,7 @@ function HistoryView({
   const [records, setRecords] = useState<DeferredHistoryRecord[]>([]);
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [groupName, setGroupName] = useState('');
   const [storageWarning, setStorageWarning] = useState(false);
@@ -159,6 +164,7 @@ function HistoryView({
       wakeTime: tab.wakeTime,
       status: 'waiting',
       isFavorite: false,
+      searchText: `${tab.title || ''} ${tab.url || ''}`.toLocaleLowerCase(locale),
     }));
     const waitingIds = new Set(waitingRows.map((row) => row.id));
     const awakenedRows: HistoryRow[] = records
@@ -173,13 +179,14 @@ function HistoryView({
         wokeAt: record.wokeAt,
         status: 'awakened',
         isFavorite: record.isFavorite,
+        searchText: `${record.title || ''} ${record.url}`.toLocaleLowerCase(locale),
         record,
       }));
     return [...waitingRows, ...awakenedRows].sort(
       (left, right) =>
         (right.wokeAt ?? right.wakeTime) - (left.wokeAt ?? left.wakeTime)
     );
-  }, [delayedTabs, records]);
+  }, [delayedTabs, locale, records]);
 
   const visibleRows = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase(locale);
@@ -190,11 +197,17 @@ function HistoryView({
         (filter === 'awakened' && row.status === 'awakened') ||
         (filter === 'favorites' && row.isFavorite);
       const matchesQuery =
-        !normalizedQuery ||
-        `${row.title || ''} ${row.url}`.toLocaleLowerCase(locale).includes(normalizedQuery);
+        !normalizedQuery || row.searchText.includes(normalizedQuery);
       return matchesFilter && matchesQuery;
     });
   }, [filter, locale, query, rows]);
+
+  const renderedRows = useMemo(
+    () => visibleRows.slice(0, visibleCount),
+    [visibleRows, visibleCount]
+  );
+
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const toggleFavorite = async (record: DeferredHistoryRecord): Promise<void> => {
     setBusy(true);
@@ -333,11 +346,13 @@ function HistoryView({
     const visibleAwakened = visibleRows
       .filter((row) => row.status === 'awakened')
       .map((row) => row.id);
-    setSelectedIds((current) =>
-      visibleAwakened.every((id) => current.includes(id))
-        ? current.filter((id) => !visibleAwakened.includes(id))
-        : [...new Set([...current, ...visibleAwakened])].slice(0, 50)
-    );
+    const visibleAwakenedSet = new Set(visibleAwakened);
+    setSelectedIds((current) => {
+      const currentSet = new Set(current);
+      return visibleAwakened.every((id) => currentSet.has(id))
+        ? current.filter((id) => !visibleAwakenedSet.has(id))
+        : [...new Set([...current, ...visibleAwakened])].slice(0, 50);
+    });
   };
 
   const removeRecord = async (record: DeferredHistoryRecord): Promise<void> => {
@@ -543,7 +558,10 @@ function HistoryView({
                   : 'border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] text-[var(--dl-ink-secondary)] hover:border-[var(--dl-border-strong)] hover:text-[var(--dl-ink)]'
               }`}
               aria-pressed={filter === option}
-              onClick={() => setFilter(option)}
+              onClick={() => {
+                setFilter(option);
+                setVisibleCount(HISTORY_PAGE_SIZE);
+              }}
             >
               {t(`history.${option}`)}
             </button>
@@ -560,7 +578,10 @@ function HistoryView({
             className='dl-focus h-9 w-full rounded-full border border-[var(--dl-border-strong)] bg-[var(--dl-surface-elevated)] pl-9 pr-3.5 text-[13px] text-[var(--dl-ink)] placeholder:text-[var(--dl-ink-muted)] transition-colors duration-150 focus:bg-[var(--dl-surface)]'
             placeholder={t('history.search')}
             value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
+            onChange={(event) => {
+              setQuery(event.currentTarget.value);
+              setVisibleCount(HISTORY_PAGE_SIZE);
+            }}
           />
         </label>
       </div>
@@ -678,14 +699,14 @@ function HistoryView({
       ) : (
         <div className='dl-card overflow-hidden'>
           <ul className='divide-y divide-[var(--dl-border)]'>
-            {visibleRows.map((row) => {
+            {renderedRows.map((row) => {
               const date = formatDateTime(
                 row.status === 'waiting'
                   ? row.wakeTime
                   : row.wokeAt || row.wakeTime,
                 locale
               );
-              const selected = selectedIds.includes(row.id);
+              const selected = selectedIdSet.has(row.id);
 
               return (
                 <li
@@ -822,6 +843,14 @@ function HistoryView({
               );
             })}
           </ul>
+          <ListPaginationFooter
+            shown={renderedRows.length}
+            total={visibleRows.length}
+            pageSize={HISTORY_PAGE_SIZE}
+            onShowMore={() =>
+              setVisibleCount((current) => current + HISTORY_PAGE_SIZE)
+            }
+          />
         </div>
       )}
 
