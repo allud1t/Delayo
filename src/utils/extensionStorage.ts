@@ -78,6 +78,14 @@ function writeLocalStorageValue(key: StorageKey, value: unknown): void {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
+function removeLocalStorageValue(key: StorageKey): void {
+  if (!hasLocalStorage()) {
+    return;
+  }
+
+  localStorage.removeItem(key);
+}
+
 async function readStorageValue<K extends StorageKey>(
   key: K
 ): Promise<ExtensionStorageSchema[K] | undefined> {
@@ -181,13 +189,52 @@ function normalizeThemePreference(
   return theme === 'light' || theme === 'dark' ? theme : null;
 }
 
+export function syncThemeCache(theme: ThemePreference | null): void {
+  if (theme) {
+    writeLocalStorageValue('theme', theme);
+    return;
+  }
+
+  removeLocalStorageValue('theme');
+}
+
+export function getInitialThemePreference(): ThemePreference {
+  const cachedTheme = normalizeThemePreference(readLocalStorageValue('theme'));
+  if (cachedTheme) {
+    return cachedTheme;
+  }
+
+  if (typeof document !== 'undefined') {
+    const domTheme = normalizeThemePreference(
+      document.documentElement.getAttribute('data-theme')
+    );
+    if (domTheme) {
+      return domTheme;
+    }
+  }
+
+  return getSystemThemePreference();
+}
+
+export function hasStoredThemePreference(): boolean {
+  return normalizeThemePreference(readLocalStorageValue('theme')) !== null;
+}
+
 export async function getThemePreference(): Promise<ThemePreference | null> {
-  return normalizeThemePreference(await readStorageValue('theme'));
+  if (hasChromeStorage()) {
+    const storedValue = await chrome.storage.local.get('theme');
+    const storedTheme = normalizeThemePreference(storedValue.theme);
+    syncThemeCache(storedTheme);
+    return storedTheme;
+  }
+
+  return normalizeThemePreference(readLocalStorageValue('theme'));
 }
 
 export async function setThemePreference(
   theme: ThemePreference
 ): Promise<void> {
+  syncThemeCache(theme);
   await setStorageValue('theme', theme);
 }
 

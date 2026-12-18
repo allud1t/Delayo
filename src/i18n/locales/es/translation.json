@@ -243,6 +243,7 @@
     "selectAll": "Seleccionar todas las pestañas despertadas",
     "openSelected": "Abrir seleccionadas ({{count}})",
     "groupName": "Nombre del grupo de Chrome (opcional)",
+    "tabGroupsPermissionDenied": "No se concedió permiso para nombrar grupos. Las pestañas se abrieron juntas en un grupo.",
     "retention": "Limpieza automática",
     "retentionDescription": "Las entradas completadas que no sean favoritas se eliminan después de este período. La limpieza se ejecuta a diario. Las favoritas se conservan hasta que las borres.",
     "oneYear": "Después de 1 año",

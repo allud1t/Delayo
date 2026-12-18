@@ -380,4 +380,24 @@ describe('delayed history wake flow', () => {
     expect(mock.callOrder).not.toContain('mute:1:true');
     expect(mock.callOrder).toContain('navigate:1:https://sound.example');
   });
+
+  it('still groups reopened tabs via tabs.group when optional tabGroups API is not granted', async () => {
+    const mock = createMemoryChrome();
+    (mock.chromeApi as { tabGroups?: typeof chrome.tabGroups }).tabGroups = undefined;
+    const historyRepository = createRepository();
+    await historyRepository.put(makeRecord('one', { batchId: 'old' }));
+    await historyRepository.put(
+      makeRecord('two', { batchId: 'old', url: 'https://example.com/two' })
+    );
+    const controller = createDelayedTabsController(mock.chromeApi, {
+      historyRepository,
+      now: () => NOW,
+    });
+
+    const result = await controller.restoreHistoryTabs(['one', 'two'], 'Research tabs');
+
+    expect(result.restoredHistoryCount).toBe(2);
+    expect(mock.tabsCreate).toHaveBeenCalledTimes(2);
+    expect(mock.groupedTabIds[0]).toHaveLength(2);
+  });
 });

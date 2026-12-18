@@ -7,8 +7,8 @@ const manifest: ManifestV3Export & { optional_host_permissions: string[] } = {
   version: packageJson.version,
   description: '__MSG_appDesc__',
   default_locale: 'en',
-  permissions: ['storage', 'tabs', 'tabGroups', 'alarms', 'notifications', 'contextMenus'],
-  optional_permissions: ['scripting'],
+  permissions: ['storage', 'tabs', 'alarms', 'notifications', 'contextMenus'],
+  optional_permissions: ['scripting', 'tabGroups'],
   optional_host_permissions: ['http://*/*', 'https://*/*'],
   action: {
     default_popup: 'public/html/popup.html',

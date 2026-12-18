@@ -14,6 +14,7 @@ import {
   setStorageValue,
   subscribeToStorageKey,
 } from '@utils/extensionStorage';
+import { requestOptionalTabGroupsPermission } from '@utils/extensionPermissions';
 import {
   createDeferredHistoryRepository,
   DeferredHistoryRepository,
@@ -236,13 +237,23 @@ function HistoryView({
     setBusy(true);
     setFeedback('');
     try {
-      const result = await restoreHistoryTabs(ids, groupName);
+      const requestedCustomGroupName =
+        ids.length > 1 && groupName.trim().length > 0;
+      const canNameGroup = requestedCustomGroupName
+        ? await requestOptionalTabGroupsPermission()
+        : false;
+      const result = await restoreHistoryTabs(
+        ids,
+        canNameGroup ? groupName : ''
+      );
       setSelectedIds([]);
       if (
         result.restoredHistoryCount !== undefined &&
         result.restoredHistoryCount < ids.length
       ) {
         setFeedback(t('history.importFailed'));
+      } else if (requestedCustomGroupName && !canNameGroup) {
+        setFeedback(t('history.tabGroupsPermissionDenied'));
       }
       await refresh();
     } catch {

@@ -327,11 +327,26 @@ test('history UI filters, revives muted tabs, groups selections and respects ret
       )
       .toBe(true);
 
+    const installedPermissions = await optionsPage.evaluate(async () =>
+      chrome.permissions.getAll()
+    );
+    expect(installedPermissions.permissions).toEqual(
+      expect.arrayContaining([
+        'storage',
+        'tabs',
+        'alarms',
+        'notifications',
+        'contextMenus',
+      ])
+    );
+    expect(installedPermissions.permissions).not.toContain('tabGroups');
+    expect(installedPermissions.permissions).not.toContain('scripting');
+
     await optionsPage.getByLabel('Select tab: Older favorite').check();
     await optionsPage.getByLabel('Select tab: Recent tab').check();
-    await optionsPage
-      .getByPlaceholder('Chrome group name (optional)')
-      .fill('Research tabs');
+    await expect(
+      optionsPage.getByPlaceholder('Chrome group name (optional)')
+    ).toBeVisible();
     const groupedPages = context.waitForEvent('page');
     await optionsPage
       .getByRole('button', { name: 'Open selected (2)' })
@@ -357,15 +372,6 @@ test('history UI filters, revives muted tabs, groups selections and respects ret
         }, siteOrigin)
       )
       .toMatchObject({ groupedCount: 2, uniqueGroupCount: 1 });
-    await expect
-      .poll(() =>
-        optionsPage.evaluate(async () =>
-          (await chrome.tabGroups.query({})).some(
-            (group) => group.title === 'Research tabs'
-          )
-        )
-      )
-      .toBe(true);
 
     await optionsPage.locator('#history-retention').selectOption('one-year');
     await expect(
@@ -495,6 +501,152 @@ test('favorites import rejects executable URLs and popup exposes the history sho
     await expect(
       historyPage.getByRole('heading', { name: 'History' })
     ).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await closeExtension(environment);
+  }
+});
+
+test('light theme never flickers to dark across popup routes and options tabs when OS prefers dark', async () => {
+  const environment = await launchExtension();
+  try {
+    const { context, extensionOrigin, optionsPage, siteOrigin, pageErrors } =
+      environment;
+
+    await optionsPage.emulateMedia({ colorScheme: 'dark' });
+    await optionsPage.evaluate(async () => {
+      await chrome.storage.local.set({
+        onboardingCompleted: true,
+        theme: 'light',
+      });
+      localStorage.setItem('theme', '"light"');
+    });
+
+    await context.addInitScript(() => {
+      const targetWindow = window as unknown as {
+        __delayoThemeEvents?: Array<{
+          phase: string;
+          theme: string | null;
+          bg: string;
+        }>;
+      };
+      targetWindow.__delayoThemeEvents = [];
+      const record = (phase: string): void => {
+        targetWindow.__delayoThemeEvents?.push({
+          phase,
+          theme: document.documentElement.getAttribute('data-theme'),
+          bg: window.getComputedStyle(document.documentElement).backgroundColor,
+        });
+      };
+
+      const observer = new MutationObserver(() => {
+        record('mutation');
+      });
+      const attachElementObserver = (): void => {
+        if (!document.documentElement) {
+          return;
+        }
+        observer.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-theme'],
+        });
+      };
+      if (document.documentElement) {
+        attachElementObserver();
+      } else {
+        const docObserver = new MutationObserver(() => {
+          if (document.documentElement) {
+            attachElementObserver();
+            docObserver.disconnect();
+          }
+        });
+        docObserver.observe(document, { childList: true });
+      }
+      document.addEventListener('DOMContentLoaded', () => record('dom'), {
+        once: true,
+      });
+      window.requestAnimationFrame(() => record('raf'));
+      window.addEventListener('load', () => record('load'), { once: true });
+    });
+
+    await optionsPage.reload();
+    await expect(
+      optionsPage.getByRole('heading', { name: 'Management' })
+    ).toBeVisible();
+    for (const buttonName of [
+      /^History$/,
+      /^Productivity Insights$/,
+      /^Settings$/,
+      /^Delayed/,
+    ]) {
+      await optionsPage.getByRole('button', { name: buttonName }).click();
+    }
+
+    const popup = await context.newPage();
+    await popup.emulateMedia({ colorScheme: 'dark' });
+    await popup.goto(`${extensionOrigin}/public/html/popup.html`);
+    await expect(popup.getByRole('button', { name: /Turbo/ })).toBeVisible();
+
+    await popup.getByRole('link', { name: 'Settings' }).click();
+    await expect(popup.getByRole('tab', { name: 'History' })).toBeVisible();
+    for (const tabName of [
+      'History',
+      'Statistics',
+      'About & support',
+      'General',
+    ]) {
+      await popup.getByRole('tab', { name: tabName }).click();
+    }
+    await popup.getByRole('link', { name: 'Back' }).click();
+
+    await popup.getByRole('link', { name: /Custom date & time/i }).click();
+    await expect(
+      popup.getByRole('heading', { name: 'Custom Delay' })
+    ).toBeVisible();
+    await popup.getByRole('link', { name: 'Back' }).click();
+
+    await popup.getByRole('link', { name: /Recurring/i }).click();
+    await expect(
+      popup.getByRole('heading', { name: 'Recurring Schedule' })
+    ).toBeVisible();
+    await popup.getByRole('link', { name: 'Back' }).click();
+
+    await popup.getByRole('link', { name: /Manage Delayed Tabs/i }).click();
+    await expect(
+      popup.getByRole('heading', { name: 'Management' })
+    ).toBeVisible();
+    await popup.getByRole('link', { name: 'Back' }).click();
+
+    const siteTab = await context.newPage();
+    await siteTab.goto(siteOrigin);
+    await optionsPage.bringToFront();
+
+    for (const page of [optionsPage, popup]) {
+      const events = await page.evaluate(() => {
+        const typedWindow = window as unknown as {
+          __delayoThemeEvents?: Array<{
+            phase: string;
+            theme: string | null;
+            bg: string;
+          }>;
+        };
+        return {
+          events: typedWindow.__delayoThemeEvents ?? [],
+          currentTheme: document.documentElement.getAttribute('data-theme'),
+        };
+      });
+      expect(events.currentTheme).toBe('light');
+      expect(events.events.length).toBeGreaterThan(0);
+      expect(
+        events.events.filter((entry) => entry.theme !== 'light')
+      ).toEqual([]);
+      expect(
+        events.events
+          .filter((entry) => entry.phase !== 'mutation')
+          .filter((entry) => entry.bg !== 'rgb(246, 245, 240)')
+      ).toEqual([]);
+    }
+
     expect(pageErrors).toEqual([]);
   } finally {
     await closeExtension(environment);

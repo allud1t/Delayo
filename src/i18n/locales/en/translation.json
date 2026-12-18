@@ -243,6 +243,7 @@
     "selectAll": "Select all awakened tabs",
     "openSelected": "Open selected ({{count}})",
     "groupName": "Chrome group name (optional)",
+    "tabGroupsPermissionDenied": "Chrome group naming was not granted. Tabs were still opened together in a group.",
     "retention": "Automatic cleanup",
     "retentionDescription": "Completed, non-favorite entries are removed after this period. Cleanup runs daily. Favorites stay until you clear them.",
     "oneYear": "After 1 year",

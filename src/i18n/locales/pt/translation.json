@@ -243,6 +243,7 @@
     "selectAll": "Selecionar todas as abas acordadas",
     "openSelected": "Abrir selecionadas ({{count}})",
     "groupName": "Nome do grupo no Chrome (opcional)",
+    "tabGroupsPermissionDenied": "A permissão para nomear grupos não foi concedida. As abas ainda foram abertas em grupo.",
     "retention": "Limpeza automática",
     "retentionDescription": "Registros acordados que não são favoritos serão removidos após este período. A limpeza acontece diariamente. Favoritos ficam até você apagá-los.",
     "oneYear": "Após 1 ano",
