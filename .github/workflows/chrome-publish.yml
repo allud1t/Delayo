@@ -7,12 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       release_mode:
-        description: 'validate_only skips the store, upload_only uploads only, upload_and_publish submits for review'
+        description: 'validate_only skips the store, status_only checks store auth/status, upload_only uploads only, upload_and_publish submits for review'
         required: true
         default: validate_only
         type: choice
         options:
           - validate_only
+          - status_only
           - upload_only
           - upload_and_publish
       auth_mode:
@@ -109,12 +110,15 @@ jobs:
         run: pnpm release:validate:package
 
       - name: Install Chromium for extension E2E
+        if: ${{ steps.release-mode.outputs.value != 'status_only' }}
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Chrome extension E2E
+        if: ${{ steps.release-mode.outputs.value != 'status_only' }}
         run: xvfb-run --auto-servernum pnpm test:e2e
 
       - name: Package extension
+        if: ${{ steps.release-mode.outputs.value != 'status_only' }}
         id: package-extension
         shell: pwsh
         run: |
@@ -126,6 +130,7 @@ jobs:
             -GithubOutput $env:GITHUB_OUTPUT
 
       - name: Upload release artifact
+        if: ${{ steps.release-mode.outputs.value != 'status_only' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ steps.package-extension.outputs.archive_name }}
@@ -251,6 +256,7 @@ jobs:
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
           CWS_API_CLIENT: googleapis
           CWS_API_VERSION: ${{ inputs.api_version || 'auto' }}
+          CWS_STATUS_ONLY: ${{ steps.release-mode.outputs.value == 'status_only' }}
           CWS_PUBLISH: ${{ steps.release-mode.outputs.value == 'upload_and_publish' }}
           CWS_ZIP_FILE: ${{ steps.package-extension.outputs.archive_path }}
         run: node ./scripts/release/publish-chrome-web-store.mjs

@@ -91,7 +91,7 @@ async function main() {
     requestedApiVersion === 'v1.1'
       ? undefined
       : process.env.CWS_PUBLISHER_ID || undefined;
-  const zipFile = path.resolve(requireEnv('CWS_ZIP_FILE'));
+  const statusOnly = parseBoolean(process.env.CWS_STATUS_ONLY, false);
   const shouldPublish = parseBoolean(process.env.CWS_PUBLISH, false);
   const apiClient = (
     requestedApiVersion === 'v1.1'
@@ -109,14 +109,6 @@ async function main() {
     );
   }
 
-  if (!existsSync(zipFile)) {
-    throw new Error(`Release archive not found: ${zipFile}`);
-  }
-
-  const zipBuffer = await readFile(zipFile);
-  console.log(
-    `Uploading release package to Chrome Web Store (Extension ID: ${extensionId})...`
-  );
   const upload =
     apiClient === 'googleapis'
       ? uploadExtensionPackageWithGoogleApi
@@ -127,6 +119,37 @@ async function main() {
       : publishExtensionRevision;
   const fetchStatus =
     apiClient === 'googleapis' ? fetchItemStatusWithGoogleApi : fetchItemStatus;
+
+  if (statusOnly) {
+    console.log(
+      `Checking Chrome Web Store status (Extension ID: ${extensionId})...`
+    );
+    const currentStatus = await fetchStatus({
+      accessToken,
+      extensionId,
+      publisherId,
+    });
+    console.log('Item status:', JSON.stringify(currentStatus.body, null, 2));
+    appendStepSummary([
+      '## Chrome Web Store Status Check',
+      '',
+      `- Extension ID: \`${extensionId}\``,
+      `- API Mode: \`${publisherId ? 'v2 (Publisher)' : 'v1.1 (OAuth2)'}\``,
+      `- API Client: \`${apiClient}\``,
+      `- Status fetch succeeded: \`yes\``,
+    ]);
+    return;
+  }
+
+  const zipFile = path.resolve(requireEnv('CWS_ZIP_FILE'));
+  if (!existsSync(zipFile)) {
+    throw new Error(`Release archive not found: ${zipFile}`);
+  }
+
+  const zipBuffer = await readFile(zipFile);
+  console.log(
+    `Uploading release package to Chrome Web Store (Extension ID: ${extensionId})...`
+  );
 
   const uploadResult = await upload({
     accessToken,
