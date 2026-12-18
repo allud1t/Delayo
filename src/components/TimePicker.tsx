@@ -57,21 +57,28 @@ function TimePicker({
 
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
-      <div className='flex flex-wrap gap-1'>
-        {QUICK_TIMES.map((qt) => (
-          <button
-            key={qt.value}
-            type='button'
-            className={`btn btn-xs h-6 min-h-0 touch-manipulation rounded-full px-2.5 font-medium focus-visible:ring-2 focus-visible:ring-delayo-orange/60 ${value === qt.value ? 'btn-primary' : 'btn-ghost border border-base-300 bg-transparent hover:bg-base-200'}`}
-            onClick={() => onChange(qt.value)}
-          >
-            {qt.label}
-          </button>
-        ))}
+      <div className='grid grid-cols-4 gap-1'>
+        {QUICK_TIMES.map((qt) => {
+          const active = value === qt.value;
+          return (
+            <button
+              key={qt.value}
+              type='button'
+              className={`dl-focus dl-tabular-mono h-8 rounded-full border text-xs font-medium transition-colors ${
+                active
+                  ? 'border-[var(--dl-ember)] bg-[var(--dl-ember)] font-semibold text-[var(--dl-ember-ink)]'
+                  : 'border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] text-[var(--dl-ink-secondary)] hover:border-[var(--dl-border-strong)] hover:bg-[var(--dl-well)] hover:text-[var(--dl-ink)]'
+              }`}
+              onClick={() => onChange(qt.value)}
+            >
+              {qt.label}
+            </button>
+          );
+        })}
       </div>
 
-      <div className='flex items-center gap-1.5 rounded-lg border border-base-200/60 bg-base-100/70 p-1.5'>
-        <label className='flex min-w-0 flex-1 items-center rounded-md bg-base-200 px-2'>
+      <div className='flex items-center gap-1.5 rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-1.5'>
+        <label className='flex min-w-0 flex-1 items-center rounded-lg border border-transparent bg-[var(--dl-well)] px-2.5 transition-colors focus-within:border-[var(--dl-ember)] focus-within:bg-[var(--dl-surface)]'>
           <input
             type='number'
             min='0'
@@ -79,7 +86,9 @@ function TimePicker({
             step='1'
             inputMode='numeric'
             autoComplete='off'
-            className={`input input-sm min-w-0 flex-1 border-none bg-transparent px-0 font-semibold text-base-content focus:outline-none focus-visible:ring-2 focus-visible:ring-delayo-orange/60 ${isPopup ? 'h-9 text-sm' : ''}`}
+            className={`no-spin dl-tabular-mono min-w-0 flex-1 bg-transparent text-center font-semibold text-[var(--dl-ink)] focus:outline-none ${
+              isPopup ? 'h-10 text-[15px]' : 'h-11 text-base'
+            }`}
             value={hourDraft}
             onChange={(event) => setHourDraft(event.target.value)}
             onBlur={(event) => commitHour(event.target.value)}
@@ -90,14 +99,16 @@ function TimePicker({
             }}
             aria-label='Horas'
           />
-          <span className='shrink-0 text-xs font-semibold text-base-content/60'>
+          <span className='shrink-0 text-xs font-medium text-[var(--dl-ink-muted)]'>
             h
           </span>
         </label>
 
-        <span className='font-bold text-base-content/60'>:</span>
+        <span className='dl-tabular-mono text-base font-bold text-[var(--dl-ink-muted)]'>
+          :
+        </span>
 
-        <label className='flex min-w-0 flex-1 items-center rounded-md bg-base-200 px-2'>
+        <label className='flex min-w-0 flex-1 items-center rounded-lg border border-transparent bg-[var(--dl-well)] px-2.5 transition-colors focus-within:border-[var(--dl-ember)] focus-within:bg-[var(--dl-surface)]'>
           <input
             type='number'
             min='0'
@@ -105,7 +116,9 @@ function TimePicker({
             step='1'
             inputMode='numeric'
             autoComplete='off'
-            className={`input input-sm min-w-0 flex-1 border-none bg-transparent px-0 font-semibold text-base-content focus:outline-none focus-visible:ring-2 focus-visible:ring-delayo-orange/60 ${isPopup ? 'h-9 text-sm' : ''}`}
+            className={`no-spin dl-tabular-mono min-w-0 flex-1 bg-transparent text-center font-semibold text-[var(--dl-ink)] focus:outline-none ${
+              isPopup ? 'h-10 text-[15px]' : 'h-11 text-base'
+            }`}
             value={minuteDraft}
             onChange={(event) => setMinuteDraft(event.target.value)}
             onBlur={(event) => commitMinute(event.target.value)}
@@ -116,7 +129,7 @@ function TimePicker({
             }}
             aria-label='Minutos'
           />
-          <span className='shrink-0 text-xs font-semibold text-base-content/60'>
+          <span className='shrink-0 text-xs font-medium text-[var(--dl-ink-muted)]'>
             min
           </span>
         </label>

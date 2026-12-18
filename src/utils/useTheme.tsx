@@ -5,7 +5,7 @@ import {
   setThemePreference,
   subscribeToStorageKey,
 } from '@utils/extensionStorage';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 
 function applyTheme(theme: ThemePreference): void {
   document.documentElement.setAttribute('data-theme', theme);
@@ -15,8 +15,14 @@ const useTheme = (): {
   theme: ThemePreference;
   toggleTheme: () => void;
 } => {
-  const [theme, setTheme] = useState<ThemePreference>('light');
-  const [usesSystemTheme, setUsesSystemTheme] = useState(false);
+  const [theme, setTheme] = useState<ThemePreference>(() =>
+    getSystemThemePreference()
+  );
+  const [usesSystemTheme, setUsesSystemTheme] = useState(true);
+
+  useLayoutEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     const loadTheme = async (): Promise<void> => {

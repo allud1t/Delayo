@@ -3,27 +3,26 @@
   "displayName": "Delayo",
   "description": "Snooze tabs, boost focus, and declutter your browser. Fast, modern, and 100% privacy-first Chrome extension.",
   "private": true,
-  "version": "1.3.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "lint": "eslint . --ext js,mjs,ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "preinstall": "npx only-allow pnpm",
     "prepare": "husky install",
     "release": "standard-version",
     "release:validate": "node ./scripts/release/validate-release.mjs",
+    "release:validate:package": "node ./scripts/release/validate-package.mjs",
     "release:cws": "node ./scripts/release/publish-chrome-web-store.mjs",
     "zip": "pwsh -File ./scripts/zip.ps1"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-svg-core": "^6.7.2",
-    "@fortawesome/free-solid-svg-icons": "^6.7.2",
-    "@fortawesome/react-fontawesome": "^0.2.2",
     "@tanstack/react-router": "^1.114.25",
-    "i18next": "^24.2.3",
+    "i18next": "^26.7.2",
     "i18next-browser-languagedetector": "^8.0.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -32,30 +31,32 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.2",
     "@commitlint/config-conventional": "^21.2.2",
-    "@crxjs/vite-plugin": "^1.0.14",
-    "@eslint/js": "^9.23.0",
+    "@crxjs/vite-plugin": "^3.0.0",
+    "@eslint/js": "^9.39.5",
     "@ianvs/prettier-plugin-sort-imports": "^4.2.1",
+    "@playwright/test": "^1.66.0",
     "@thedutchcoder/postcss-rem-to-px": "^0.0.2",
     "@types/chrome": "^0.0.268",
     "@types/node": "^20.12.2",
     "@types/react": "^19.0.11",
     "@types/react-dom": "^19.0.4",
-    "@typescript-eslint/eslint-plugin": "^7.18.0",
-    "@typescript-eslint/parser": "^7.18.0",
-    "@vitejs/plugin-react-swc": "^3.6.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
     "autoprefixer": "^10.4.19",
     "daisyui": "^4.9.0",
-    "eslint": "^9.23.0",
+    "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-jsx-a11y": "^6.8.0",
     "eslint-plugin-react": "^7.34.1",
-    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.4.6",
+    "fake-indexeddb": "^6.2.9",
     "googleapis": "^176.0.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.0",
-    "pnpm": "^10.12.1",
+    "pnpm": "^10.34.5",
     "postcss": "^8.4.38",
     "postcss-prefix-selector": "^1.16.0",
     "prettier": "^3.2.5",
@@ -66,9 +67,9 @@
     "tailwindcss": "^3.4.3",
     "ts-prune": "^0.10.3",
     "typescript": "^5.4.3",
-    "vite": "^5.4.19",
+    "vite": "^6.4.6",
     "vite-tsconfig-paths": "^4.3.2",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   },
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx}": [
@@ -78,10 +79,10 @@
       "prettier --write"
     ]
   },
-  "packageManager": "pnpm@10.6.5+sha512.cdf928fca20832cd59ec53826492b7dc25dc524d4370b6b4adbf65803d32efaa6c1c88147c0ae4e8d579a6c9eec715757b50d4fa35eea179d868eada4ed043af",
+  "packageManager": "pnpm@10.34.5",
   "engines": {
-    "node": ">=20",
-    "pnpm": ">=8.15.0"
+    "node": ">=20.19.0",
+    "pnpm": ">=10.34.5"
   },
   "pnpm": {
     "ignoredBuiltDependencies": [
@@ -89,8 +90,34 @@
       "esbuild"
     ],
     "overrides": {
+      "@humanfs/node": "^0.16.8",
+      "ajv@^6": "^6.14.0",
       "esbuild": "^0.25.0",
-      "brace-expansion": "^2.0.2"
+      "brace-expansion": "^2.1.7",
+      "browserslist": "^4.28.7",
+      "cross-spawn": "^7.1.1",
+      "fast-uri": "^3.1.9",
+      "flatted": "^3.4.2",
+      "gaxios@^7": "^7.3.1",
+      "glob@^10": "^10.5.0",
+      "handlebars": "^4.7.10",
+      "js-yaml@^4": "^4.3.2",
+      "lodash": "^4.18.0",
+      "minimatch@^3": "^3.1.5",
+      "minimatch@^9": "^9.0.7",
+      "nanoid@^3": "^3.3.18",
+      "picomatch@^4": "^4.0.4",
+      "picomatch@^2": "^2.3.2",
+      "postcss": "^8.5.18",
+      "postcss-selector-parser@^6": "^6.1.5",
+      "qs": "^6.16.0",
+      "rollup": "^4.59.0",
+      "semver@^6": "^6.3.2",
+      "semver@^7": "^7.8.6",
+      "semver@^5": "^5.7.3",
+      "source-map-js": "^1.2.2",
+      "yaml@^1": "^1.10.3",
+      "yaml@^2": "^2.8.3"
     }
   }
 }

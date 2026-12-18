@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
+import { initReactI18next, setDefaults } from 'react-i18next';
 
 import { normalizeLanguageCode, getSavedLanguage } from '@utils/extensionStorage';
 import translationEN from './locales/en/translation.json';
@@ -41,6 +41,9 @@ const resources = {
   es: buildResources(translationES),
 };
 
+// Keep translation hooks deterministic if another component renders before initialization.
+setDefaults({ useSuspense: false });
+
 function getDefaultLanguage(): 'en' | 'pt' | 'es' {
   return normalizeLanguageCode(navigator.language) ?? 'en';
 }
@@ -51,7 +54,12 @@ function applyDocumentLanguage(language: string): void {
 }
 
 async function initI18n(): Promise<void> {
-  const savedLanguage = await getSavedLanguage();
+  let savedLanguage: Awaited<ReturnType<typeof getSavedLanguage>>;
+  try {
+    savedLanguage = await getSavedLanguage();
+  } catch {
+    savedLanguage = null;
+  }
   const initialLanguage = savedLanguage ?? getDefaultLanguage();
 
   await i18n.use(initReactI18next).init({
@@ -61,6 +69,9 @@ async function initI18n(): Promise<void> {
     defaultNS: 'translation',
     ns: ['translation', ...namespaces],
     fallbackNS: ['translation', 'common'],
+    react: {
+      useSuspense: false,
+    },
     debug: process.env.NODE_ENV === 'development',
     interpolation: {
       escapeValue: false,
@@ -71,6 +82,6 @@ async function initI18n(): Promise<void> {
   i18n.on('languageChanged', applyDocumentLanguage);
 }
 
-void initI18n();
+export const i18nReady = initI18n();
 
 export default i18n;

@@ -68,14 +68,16 @@ The V2 workflow uses the official `googleapis` Node.js client, generated from th
 ### Automatic Release on Git Tag
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v2.0.0
+git push origin v2.0.0
 ```
+
+Pushing a `v*.*.*` tag also automatically creates/updates the matching GitHub Release with `delayo-chrome-web-store-<version>.zip` and `SHA256SUMS.txt` attached.
 
 ### Manual Trigger via GitHub Actions UI
 
 1. Go to **Actions > Chrome Web Store Release**.
 2. Click **Run workflow**.
-3. Select the branch (`main`), desired `release_mode` (`validate_only`, `upload_only`, or `upload_and_publish`) and `auth_mode`.
+3. Select the branch (`main`), desired `release_mode` (`validate_only`, `upload_only`, or `upload_and_publish`), `auth_mode`, and `api_version` (`auto`, `v2`, or `v1.1`).
 
 Use `auto` for normal releases. Use `oauth` to explicitly test the owner refresh-token path without removing the WIF secrets. Use `wif` to test Workload Identity Federation directly.

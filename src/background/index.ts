@@ -108,5 +108,46 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
     return true;
   }
 
+  if (delayedTabsRequest.action === 'restore-history-tabs') {
+    void delayedTabsController
+      .restoreHistoryTabs(delayedTabsRequest.historyIds, delayedTabsRequest.groupTitle)
+      .then(sendResponse)
+      .catch((error: unknown) => {
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : 'Failed to restore history tabs',
+        } satisfies DelayedTabsRuntimeResponse);
+      });
+    return true;
+  }
+
+  if (delayedTabsRequest.action === 'update-history-settings') {
+    void delayedTabsController
+      .updateHistorySettings(delayedTabsRequest.settings)
+      .then(() => sendResponse({ success: true } satisfies DelayedTabsRuntimeResponse))
+      .catch((error: unknown) => {
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : 'Failed to update history settings',
+        } satisfies DelayedTabsRuntimeResponse);
+      });
+    return true;
+  }
+
+  if (delayedTabsRequest.action === 'clear-history') {
+    void delayedTabsController
+      .clearHistory()
+      .then((clearedHistoryCount) =>
+        sendResponse({ success: true, clearedHistoryCount } satisfies DelayedTabsRuntimeResponse)
+      )
+      .catch((error: unknown) => {
+        sendResponse({
+          success: false,
+          error: error instanceof Error ? error.message : 'Failed to clear history',
+        } satisfies DelayedTabsRuntimeResponse);
+      });
+    return true;
+  }
+
   return undefined;
 });

@@ -1,10 +1,29 @@
+import { existsSync, rmSync } from 'node:fs';
 import { resolve } from 'path';
 import { crx } from '@crxjs/vite-plugin';
 import react from '@vitejs/plugin-react-swc';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
 import manifest from './src/manifest';
+
+/**
+ * Removes the uncompiled `dist/html` mirror generated because Vite copies `public/`
+ * verbatim while CRXJS emits compiled entrypoints under `dist/public/html/`.
+ */
+function stripDuplicatePublicHtml(): Plugin {
+  return {
+    name: 'strip-duplicate-public-html',
+    closeBundle() {
+      const distRoot = resolve(__dirname, 'dist');
+      const compiledHtmlDir = resolve(distRoot, 'public', 'html');
+      const duplicateRawHtmlDir = resolve(distRoot, 'html');
+      if (existsSync(compiledHtmlDir) && existsSync(duplicateRawHtmlDir)) {
+        rmSync(duplicateRawHtmlDir, { recursive: true, force: true });
+      }
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
@@ -16,6 +35,7 @@ export default defineConfig({
         injectCss: true,
       },
     }),
+    stripDuplicatePublicHtml(),
   ],
   resolve: {
     alias: {
@@ -28,17 +48,9 @@ export default defineConfig({
     minify: 'esbuild',
     target: 'es2020',
     rollupOptions: {
-      // input: {
-      //   popup: resolve(__dirname, 'popup.html'),
-      //   options: resolve(__dirname, 'options.html'),
-      //   background: resolve(__dirname, 'src/background/index.ts'),
-      // },
       output: {
         manualChunks: undefined,
-      }
+      },
     },
-  },
-  optimizeDeps: {
-    exclude: ['moment']
   },
 });

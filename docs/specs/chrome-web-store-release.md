@@ -17,7 +17,7 @@ The repository already has CI and a publish workflow, but the release path has f
 
 1. Make `package.json` the single source of truth for the extension version.
 2. Fail tag releases when the pushed tag does not match the package version.
-3. Run lint, unit tests, and build before any Chrome Web Store API call.
+3. Run lint, unit tests, extension E2E, and build before any Chrome Web Store API call.
 4. Package the `dist/` contents into a release zip that can be uploaded directly.
 5. Upload and optionally publish through the official Chrome Web Store API v2.
 6. Prefer Workload Identity Federation and service accounts over user refresh tokens.
@@ -28,7 +28,7 @@ The repository already has CI and a publish workflow, but the release path has f
 
 1. Bypass Chrome Web Store review.
 2. Automate listing text, screenshots, privacy form editing, or first-time store setup.
-3. Add end-to-end browser automation for the extension UI in this change.
+3. Automate Chrome Web Store listing edits or first-time store setup.
 
 ## Constraints
 
@@ -65,7 +65,7 @@ The repository already has CI and a publish workflow, but the release path has f
 
 ### Workflow modes
 
-- `validate_only`: runs lint, tests, build, and packaging. No store mutation.
+- `validate_only`: runs lint, unit tests, build, extension E2E, and packaging. No store mutation.
 - `upload_only`: runs full validation and uploads the zip to the store without submitting for review.
 - `upload_and_publish`: runs full validation, uploads the zip, and submits the revision for review.
 - `auth_mode=auto` prefers WIF, while `auth_mode=oauth`, `auth_mode=wif`, and `auth_mode=service_account_key` force a configured authentication path for diagnosis and controlled rollout.

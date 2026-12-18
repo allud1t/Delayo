@@ -25,6 +25,15 @@ on:
           - oauth
           - wif
           - service_account_key
+      api_version:
+        description: 'auto uses v2 when CWS_PUBLISHER_ID is set; choose v1.1 for legacy OAuth endpoint'
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - v2
+          - v1.1
 
 concurrency:
   group: chrome-web-store-release
@@ -35,9 +44,9 @@ jobs:
     if: ${{ github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/') || github.event.created }}
     name: Validate and release Delayo
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write
       id-token: write
 
     steps:
@@ -46,6 +55,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 10.34.5
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -55,6 +66,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Audit all dependencies for high and critical advisories
+        run: pnpm audit --audit-level high
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level moderate
 
       - name: Resolve release mode
         id: release-mode
@@ -87,6 +104,15 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Validate compact Chrome Web Store package
+        run: pnpm release:validate:package
+
+      - name: Install Chromium for extension E2E
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Chrome extension E2E
+        run: xvfb-run --auto-servernum pnpm test:e2e
 
       - name: Package extension
         id: package-extension
@@ -206,6 +232,25 @@ jobs:
           CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
           CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
           CWS_API_CLIENT: googleapis
+          CWS_API_VERSION: ${{ inputs.api_version || 'auto' }}
           CWS_PUBLISH: ${{ steps.release-mode.outputs.value == 'upload_and_publish' }}
           CWS_ZIP_FILE: ${{ steps.package-extension.outputs.archive_path }}
         run: node ./scripts/release/publish-chrome-web-store.mjs
+
+      - name: Create or update GitHub Release on tag push
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          ARCHIVE_PATH: ${{ steps.package-extension.outputs.archive_path }}
+        run: |
+          CHECKSUM_FILE="artifacts/SHA256SUMS.txt"
+          sha256sum "$ARCHIVE_PATH" > "$CHECKSUM_FILE"
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "$ARCHIVE_PATH" "$CHECKSUM_FILE" --clobber
+          else
+            gh release create "$TAG_NAME" "$ARCHIVE_PATH" "$CHECKSUM_FILE" \
+              --title "Delayo $TAG_NAME" \
+              --generate-notes
+          fi

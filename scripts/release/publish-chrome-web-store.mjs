@@ -82,11 +82,21 @@ async function resolveAccessToken() {
 async function main() {
   const accessToken = await resolveAccessToken();
   const extensionId = requireEnv('CWS_EXTENSION_ID');
-  const publisherId = process.env.CWS_PUBLISHER_ID || undefined;
+  const requestedApiVersion = (process.env.CWS_API_VERSION || 'auto').toLowerCase();
+  if (!['auto', 'v2', 'v1.1'].includes(requestedApiVersion)) {
+    throw new Error('CWS_API_VERSION must be auto, v2, or v1.1.');
+  }
+
+  const publisherId =
+    requestedApiVersion === 'v1.1'
+      ? undefined
+      : process.env.CWS_PUBLISHER_ID || undefined;
   const zipFile = path.resolve(requireEnv('CWS_ZIP_FILE'));
   const shouldPublish = parseBoolean(process.env.CWS_PUBLISH, false);
   const apiClient = (
-    process.env.CWS_API_CLIENT || (publisherId ? 'googleapis' : 'rest')
+    requestedApiVersion === 'v1.1'
+      ? 'rest'
+      : process.env.CWS_API_CLIENT || (publisherId ? 'googleapis' : 'rest')
   ).toLowerCase();
 
   if (!['googleapis', 'rest'].includes(apiClient)) {

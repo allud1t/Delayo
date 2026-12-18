@@ -1,8 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { trackPixCopied, trackSupportOpened } from '../services/analytics';
 
 import pixQrCode from '../assets/img/pix_qr_code.svg';
+import { trackPixCopied, trackSupportOpened } from '../services/analytics';
+import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  CloseIcon,
+  CoffeeHeartIcon,
+} from './icons/DelayoIcons';
 
 interface DonationButtonProps {
   isCompact?: boolean;
@@ -32,26 +38,29 @@ function DonationButton({
   const [showQRCode, setShowQRCode] = useState(false);
 
   const copyPixKey = () => {
-    navigator.clipboard.writeText(pixKey);
+    void navigator.clipboard.writeText(pixKey);
     void trackPixCopied();
     setShowCopyNotification(true);
-    setTimeout(() => {
+    window.setTimeout(() => {
       setShowCopyNotification(false);
-    }, 5000);
+    }, 3500);
     setShowQRCode(true);
   };
 
   const toggleQRCode = () => {
-    setShowQRCode(!showQRCode);
+    setShowQRCode((prev) => !prev);
   };
 
   const modalRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+
     const handleClickOutside = (event: MouseEvent) => {
       if (
-        isOpen &&
         modalRef.current &&
         !modalRef.current.contains(event.target as Node) &&
         buttonRef.current &&
@@ -61,110 +70,124 @@ function DonationButton({
       }
     };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
   return (
-    <div className='donation-container relative'>
-      {isCompact ? (
-        <button
-          ref={buttonRef}
-          onClick={toggleDonationOptions}
-          className='btn btn-ghost btn-sm flex items-center gap-1 text-delayo-orange hover:bg-base-200'
-          title={t('donation.supportProject')}
-        >
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 512 512'
-            className='h-3.5 w-3.5'
-          >
-            <path
-              d='M88 0C74.7 0 64 10.7 64 24c0 38.9 23.4 59.4 39.1 73.1l1.1 1C120.5 112.3 128 119.9 128 136c0 13.3 10.7 24 24 24s24-10.7 24-24c0-38.9-23.4-59.4-39.1-73.1l-1.1-1C119.5 47.7 112 40.1 112 24c0-13.3-10.7-24-24-24zM32 192c-17.7 0-32 14.3-32 32L0 416c0 53 43 96 96 96l192 0c53 0 96-43 96-96l16 0c61.9 0 112-50.1 112-112s-50.1-112-112-112l-48 0L32 192zm352 64l16 0c26.5 0 48 21.5 48 48s-21.5 48-48 48l-16 0 0-96zM224 24c0-13.3-10.7-24-24-24s-24 10.7-24 24c0 38.9 23.4 59.4 39.1 73.1l1.1 1C232.5 112.3 240 119.9 240 136c0 13.3 10.7 24 24 24s24-10.7 24-24c0-38.9-23.4-59.4-39.1-73.1l-1.1-1C231.5 47.7 224 40.1 224 24z'
-              fill='currentColor'
-            />
-          </svg>
-          <span>{t('donation.support')}</span>
-        </button>
-      ) : (
-        <button
-          ref={buttonRef}
-          onClick={toggleDonationOptions}
-          className='btn btn-ghost flex items-center gap-2 text-delayo-orange hover:bg-base-200'
-        >
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 512 512'
-            className='h-4 w-4'
-          >
-            <path
-              d='M88 0C74.7 0 64 10.7 64 24c0 38.9 23.4 59.4 39.1 73.1l1.1 1C120.5 112.3 128 119.9 128 136c0 13.3 10.7 24 24 24s24-10.7 24-24c0-38.9-23.4-59.4-39.1-73.1l-1.1-1C119.5 47.7 112 40.1 112 24c0-13.3-10.7-24-24-24zM32 192c-17.7 0-32 14.3-32 32L0 416c0 53 43 96 96 96l192 0c53 0 96-43 96-96l16 0c61.9 0 112-50.1 112-112s-50.1-112-112-112l-48 0L32 192zm352 64l16 0c26.5 0 48 21.5 48 48s-21.5 48-48 48l-16 0 0-96zM224 24c0-13.3-10.7-24-24-24s-24 10.7-24 24c0 38.9 23.4 59.4 39.1 73.1l1.1 1C232.5 112.3 240 119.9 240 136c0 13.3 10.7 24 24 24s24-10.7 24-24c0-38.9-23.4-59.4-39.1-73.1l-1.1-1C231.5 47.7 224 40.1 224 24z'
-              fill='currentColor'
-            />
-          </svg>
-          <span>{t('donation.supportProject')}</span>
-        </button>
-      )}
+    <div className='relative inline-flex'>
+      <button
+        ref={buttonRef}
+        type='button'
+        onClick={toggleDonationOptions}
+        className={`dl-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--dl-border)] bg-[var(--dl-surface)] font-medium text-[var(--dl-ink-secondary)] transition-colors hover:border-[var(--dl-ember)] hover:text-[var(--dl-ember-text)] ${
+          isCompact ? 'h-9 px-3.5 text-[13px]' : 'h-10 px-4 text-sm'
+        }`}
+        title={t('donation.supportProject')}
+      >
+        <CoffeeHeartIcon size={isCompact ? 14 : 15} className='text-[var(--dl-ember-text)]' />
+        <span>
+          {isCompact ? t('donation.support') : t('donation.supportProject')}
+        </span>
+      </button>
 
       {showCopyNotification && (
-        <div className='pointer-events-none fixed left-0 right-0 top-4 z-[60] flex justify-center'>
-          <div className='animate-fade-in-down pointer-events-auto rounded-md bg-success px-4 py-2 text-center text-white shadow-lg'>
-            {t('donation.copiedSuccess')}
+        <div className='pointer-events-none fixed left-0 right-0 top-4 z-[60] flex justify-center px-4'>
+          <div
+            role='status'
+            aria-live='polite'
+            className='dl-toast-drop pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[var(--dl-border-strong)] bg-[var(--dl-ink)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--dl-bg)] shadow-lg'
+          >
+            <CheckIcon size={13} className='text-[var(--dl-ember)]' />
+            <span>{t('donation.copiedSuccess')}</span>
           </div>
         </div>
       )}
 
       {isOpen && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
+        <div
+          className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]'
+          role='dialog'
+          aria-modal='true'
+          aria-label={t('donation.title')}
+        >
           <div
             ref={modalRef}
-            className='donation-options card w-72 max-w-[90%] rounded-lg bg-base-200 p-4 shadow-lg'
+            style={{ boxShadow: 'var(--dl-shadow-popover)' }}
+            className='dl-view-enter w-full max-w-[320px] rounded-2xl border border-[var(--dl-border-strong)] bg-[var(--dl-surface)] p-5'
           >
-            <div className='card-title mb-2 text-delayo-orange'>
-              {t('donation.title')}
+            <div className='flex items-start justify-between gap-3'>
+              <h2 className='font-display text-base font-bold text-[var(--dl-ink)]'>
+                {t('donation.title')}
+              </h2>
+              <button
+                type='button'
+                onClick={toggleDonationOptions}
+                className='dl-icon-btn dl-focus h-7 w-7 shrink-0'
+                aria-label={t('common.close')}
+              >
+                <CloseIcon size={13} />
+              </button>
             </div>
-            <p className='mb-4 text-sm'>{t('donation.description')}</p>
 
-            <div className='flex flex-col gap-3'>
+            <p className='mt-1.5 text-[13px] leading-relaxed text-[var(--dl-ink-secondary)]'>
+              {t('donation.description')}
+            </p>
+
+            <div className='mt-4 flex flex-col gap-2'>
               <a
                 href={paypalLink}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='btn btn-sm border-none bg-[#0070ba] text-white hover:bg-[#005ea6]'
+                className='dl-focus group flex h-10 items-center justify-between rounded-xl border border-[var(--dl-border-strong)] bg-[#0070ba] px-3.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-95'
               >
-                <span className='font-bold'>PayPal</span>
+                <span>PayPal</span>
+                <ArrowUpRightIcon size={13} />
               </a>
 
               <a
                 href={kofiLink}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='btn btn-sm border-none bg-[#29abe0] text-white hover:bg-[#1a8dbe]'
+                className='dl-focus group flex h-10 items-center justify-between rounded-xl border border-[var(--dl-border-strong)] bg-[#13C3FF] px-3.5 text-[13px] font-semibold text-[#0B1620] transition-opacity hover:opacity-95'
               >
-                <span className='font-bold'>Ko-fi</span>
+                <span>Ko-fi</span>
+                <ArrowUpRightIcon size={13} />
               </a>
 
-              <div className='pix-container relative'>
+              <div className='rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-2'>
                 <button
+                  type='button'
                   onClick={copyPixKey}
-                  className='btn btn-sm flex w-full items-center justify-between bg-base-100 hover:bg-base-300'
+                  className='dl-focus flex h-8 w-full items-center justify-between rounded-lg px-2 text-[13px] font-semibold text-[var(--dl-ink)] transition-colors hover:bg-[var(--dl-well)]'
                 >
-                  <span className='font-bold'>PIX</span>
-                  <span className='text-xs'>{t('donation.copyKey')}</span>
+                  <span>PIX</span>
+                  <span className='rounded-md bg-[var(--dl-ember-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--dl-ember-text)]'>
+                    {t('donation.copyKey')}
+                  </span>
                 </button>
 
                 {showQRCode && (
-                  <div className='mt-3 flex flex-col items-center rounded-lg bg-white p-2'>
+                  <div className='mt-2 flex flex-col items-center rounded-lg border border-[var(--dl-border)] bg-white p-3'>
                     <img
                       src={pixQrCode}
                       alt='QR Code PIX'
-                      className='h-auto w-full max-w-[150px]'
+                      className='h-auto w-full max-w-[144px]'
                     />
                     <button
+                      type='button'
                       onClick={toggleQRCode}
-                      className='btn btn-xs mt-2 border border-base-300 bg-base-100 text-base-content hover:bg-base-200'
+                      className='dl-focus mt-2 rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100'
                     >
                       {t('donation.hideQRCode')}
                     </button>
@@ -174,8 +197,9 @@ function DonationButton({
             </div>
 
             <button
+              type='button'
               onClick={toggleDonationOptions}
-              className='btn btn-ghost btn-sm mt-3 w-full'
+              className='dl-focus mt-3 h-10 w-full rounded-xl border border-[var(--dl-border)] bg-transparent text-[13px] font-medium text-[var(--dl-ink-secondary)] transition-colors hover:bg-[var(--dl-well)] hover:text-[var(--dl-ink)]'
             >
               {t('common.close')}
             </button>

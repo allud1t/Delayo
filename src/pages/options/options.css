@@ -1,4 +1,5 @@
-.settings-width-850 {
-  width: 850px;
+.options-shell {
+  width: 100%;
+  max-width: 1040px;
   margin: 0 auto;
 }

@@ -1,10 +1,12 @@
+import React, { useId } from 'react';
+import { useTranslation } from 'react-i18next';
+
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '@types';
 import {
   normalizeLanguageCode,
   setSavedLanguage,
 } from '@utils/extensionStorage';
-import React, { useId } from 'react';
-import { useTranslation } from 'react-i18next';
+import { ChevronDownIcon, GlobeIcon } from './icons/DelayoIcons';
 
 interface LanguageSelectorProps {
   id?: string;
@@ -30,10 +32,13 @@ function LanguageSelector({
   };
 
   return (
-    <div className={`form-control w-full max-w-xs ${className}`}>
+    <div className={`relative w-full max-w-xs ${className}`}>
+      <span className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dl-ink-muted)]'>
+        <GlobeIcon size={15} />
+      </span>
       <select
         id={selectId}
-        className='select select-bordered w-full'
+        className='dl-focus h-10 w-full cursor-pointer appearance-none rounded-xl border border-[var(--dl-border-strong)] bg-[var(--dl-surface-elevated)] pl-9 pr-9 text-[13px] font-medium text-[var(--dl-ink)] transition-colors hover:bg-[var(--dl-well)]'
         name='language'
         value={currentLanguage}
         onChange={changeLanguage}
@@ -44,6 +49,9 @@ function LanguageSelector({
         <option value='pt'>{t('common.languages.pt')}</option>
         <option value='es'>{t('common.languages.es')}</option>
       </select>
+      <span className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[var(--dl-ink-muted)]'>
+        <ChevronDownIcon size={15} />
+      </span>
     </div>
   );
 }

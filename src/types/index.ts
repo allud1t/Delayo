@@ -3,6 +3,13 @@ export const SUPPORTED_LANGUAGES = ['en', 'pt', 'es'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 export type TabSelectionMode = 'active' | 'highlighted' | 'window';
 export type ThemePreference = 'light' | 'dark';
+export type HistoryRetention = 'one-year' | 'two-years' | 'until-cleared';
+
+export interface HistorySettings {
+  retention: HistoryRetention;
+  pauseMediaOnWake: boolean;
+  muteOnWake?: boolean;
+}
 
 export interface DelaySettings {
   laterToday: number;
@@ -37,14 +44,40 @@ export interface RecurrencePattern {
 
 export interface DelayedTab {
   id: string;
+  batchId?: string;
   url?: string;
   title?: string;
   favicon?: string;
   createdAt: number;
   wakeTime: number;
   status?: 'scheduled' | 'waking';
+  isFavorite?: boolean;
+  wakingTabId?: number;
   isRecurring?: boolean;
   recurrencePattern?: RecurrencePattern;
+}
+
+export interface DeferredHistoryRecord {
+  id: string;
+  batchId: string;
+  url: string;
+  title?: string;
+  favicon?: string;
+  createdAt: number;
+  wakeTime: number;
+  wokeAt: number;
+  lastOpenedAt?: number;
+  status: 'opening' | 'awakened';
+  isFavorite: boolean;
+  wakingTabId?: number;
+  isRecurring?: boolean;
+  recurrencePattern?: RecurrencePattern;
+}
+
+export interface DeferredHistoryExport {
+  schemaVersion: 1;
+  exportedAt: number;
+  favorites: DeferredHistoryRecord[];
 }
 
 export interface ScheduleTabsMessage {
@@ -68,15 +101,35 @@ export interface ReconcileDelayedTabsMessage {
   action: 'reconcile-delayed-tabs';
 }
 
+export interface RestoreHistoryTabsMessage {
+  action: 'restore-history-tabs';
+  historyIds: string[];
+  groupTitle?: string;
+}
+
+export interface UpdateHistorySettingsMessage {
+  action: 'update-history-settings';
+  settings: HistorySettings;
+}
+
+export interface ClearHistoryMessage {
+  action: 'clear-history';
+}
+
 export type DelayedTabsRuntimeMessage =
   | ScheduleTabsMessage
   | WakeTabsMessage
   | RemoveTabsMessage
-  | ReconcileDelayedTabsMessage;
+  | ReconcileDelayedTabsMessage
+  | RestoreHistoryTabsMessage
+  | UpdateHistorySettingsMessage
+  | ClearHistoryMessage;
 
 export interface DelayedTabsRuntimeResponse {
   success: boolean;
   delayedTabs?: DelayedTab[];
+  restoredHistoryCount?: number;
+  clearedHistoryCount?: number;
   error?: string;
 }
 
@@ -94,6 +147,8 @@ export interface AnalyticsStats {
 
 export interface ExtensionStorageSchema {
   delayedTabs: DelayedTab[];
+  historySettings: HistorySettings;
+  historyStorageWarning: boolean;
   delaySettings: DelaySettings;
   selectedMode: TabSelectionMode;
   savedLanguage: SupportedLanguage;

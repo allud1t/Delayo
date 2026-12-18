@@ -3,6 +3,7 @@ import {
   DelayedTab,
   DelaySettings,
   ExtensionStorageSchema,
+  HistorySettings,
   SUPPORTED_LANGUAGES,
   SupportedLanguage,
   TabSelectionMode,
@@ -10,6 +11,34 @@ import {
 } from '@types';
 
 type StorageKey = keyof ExtensionStorageSchema;
+
+export const defaultHistorySettings: HistorySettings = {
+  retention: 'two-years',
+  pauseMediaOnWake: false,
+  muteOnWake: true,
+};
+
+export function normalizeHistorySettings(
+  settings?: Partial<HistorySettings> | null
+): HistorySettings {
+  const retention =
+    settings?.retention &&
+    ['one-year', 'two-years', 'until-cleared'].includes(settings.retention)
+      ? settings.retention
+      : defaultHistorySettings.retention;
+
+  return {
+    retention,
+    pauseMediaOnWake:
+      typeof settings?.pauseMediaOnWake === 'boolean'
+        ? settings.pauseMediaOnWake
+        : defaultHistorySettings.pauseMediaOnWake,
+    muteOnWake:
+      typeof settings?.muteOnWake === 'boolean'
+        ? settings.muteOnWake
+        : defaultHistorySettings.muteOnWake,
+  };
+}
 
 function hasChromeStorage(): boolean {
   return (
@@ -136,6 +165,14 @@ export async function getDelayedTabs(): Promise<DelayedTab[]> {
   const delayedTabs = await readStorageValue('delayedTabs');
 
   return Array.isArray(delayedTabs) ? delayedTabs : [];
+}
+
+export async function getHistorySettings(): Promise<HistorySettings> {
+  return normalizeHistorySettings(await readStorageValue('historySettings'));
+}
+
+export async function getHistoryStorageWarning(): Promise<boolean> {
+  return (await readStorageValue('historyStorageWarning')) === true;
 }
 
 function normalizeThemePreference(

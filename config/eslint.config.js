@@ -35,7 +35,7 @@ export default [
     languageOptions: {
       parser: parserTs,
       parserOptions: {
-        project: './tsconfig.json',
+        project: ['./tsconfig.json', './tsconfig.e2e.json'],
         sourceType: 'module',
         ecmaVersion: 'latest',
         ecmaFeatures: { jsx: true },
@@ -52,6 +52,8 @@ export default [
         __dirname: 'readonly', // usado no vite.config.ts
         navigator: 'readonly',
         process: 'readonly',
+        indexedDB: 'readonly',
+        Buffer: 'readonly',
       },
     },
     plugins: {
@@ -91,7 +93,7 @@ export default [
       'import/resolver': {
         typescript: {
           alwaysTryTypes: true,
-          project: './tsconfig.json',
+          project: ['./tsconfig.json', './tsconfig.e2e.json'],
         },
       },
     },

@@ -1,6 +1,7 @@
 import {
   DelayedTabsRuntimeMessage,
   DelayedTabsRuntimeResponse,
+  HistorySettings,
   RecurrencePattern,
 } from '@types';
 
@@ -54,4 +55,23 @@ export function reconcileDelayedTabs(): Promise<DelayedTabsRuntimeResponse> {
   return sendDelayedTabsMessage({
     action: 'reconcile-delayed-tabs',
   });
+}
+
+export function restoreHistoryTabs(
+  historyIds: string[],
+  groupTitle?: string
+): Promise<DelayedTabsRuntimeResponse> {
+  return sendDelayedTabsMessage({
+    action: 'restore-history-tabs',
+    historyIds,
+    groupTitle,
+  });
+}
+
+export async function updateHistorySettings(settings: HistorySettings): Promise<void> {
+  await sendDelayedTabsMessage({ action: 'update-history-settings', settings });
+}
+
+export function clearHistory(): Promise<DelayedTabsRuntimeResponse> {
+  return sendDelayedTabsMessage({ action: 'clear-history' });
 }

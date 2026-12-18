@@ -1,6 +1,7 @@
-import { AnalyticsStats } from '@types';
 import React, { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { AnalyticsStats } from '@types';
 import {
   getAnalyticsStats,
   isAnalyticsEnabled,
@@ -10,6 +11,7 @@ import {
   formatAnalyticsNumber,
   getAnalyticsPresetLabel,
 } from '../utils/analyticsPresentation';
+import { ChartIcon } from './icons/DelayoIcons';
 
 interface ProductivityStatsProps {
   showAnalyticsToggle?: boolean;
@@ -40,7 +42,7 @@ function ProductivityStats({
 
   const totalDelayed = stats?.totalDelayedTabs || 0;
   const totalWoken = stats?.totalWokenTabs || 0;
-  const estimatedFocusMinutes = totalDelayed * 15; // Estimativa média de 15 min de foco preservado por aba adiada
+  const estimatedFocusMinutes = totalDelayed * 15;
   const focusHours = Math.floor(estimatedFocusMinutes / 60);
   const focusRemainingMinutes = estimatedFocusMinutes % 60;
   const formattedTotalDelayed = formatAnalyticsNumber(
@@ -49,103 +51,122 @@ function ProductivityStats({
   );
   const formattedTotalWoken = formatAnalyticsNumber(totalWoken, i18n.language);
 
-  let topPresetName = '-';
+  let topPresetName = '—';
   if (stats && stats.presetUsageCount) {
     const entries = Object.entries(stats.presetUsageCount);
     if (entries.length > 0) {
       entries.sort((a, b) => b[1] - a[1]);
-      const topPresetKey = entries[0][0];
-      topPresetName = getAnalyticsPresetLabel(topPresetKey, t);
+      topPresetName = getAnalyticsPresetLabel(entries[0][0], t);
     }
   }
 
+  const focusLabel =
+    focusHours > 0
+      ? `~${formatAnalyticsNumber(focusHours, i18n.language)}${t('stats.hours')} ${formatAnalyticsNumber(focusRemainingMinutes, i18n.language)}${t('stats.minutes')}`
+      : `~${formatAnalyticsNumber(focusRemainingMinutes, i18n.language)}${t('stats.minutes')}`;
+
   return (
-    <div className='card w-full border border-base-300 bg-base-300 shadow-sm transition-shadow duration-300 motion-reduce:transition-none hover:shadow-md'>
-      <div className='card-body p-6'>
-        <h2 className='card-title mb-4 flex items-center justify-between'>
-          <span>{t('stats.title')}</span>
-          <span className='badge badge-primary badge-outline text-xs'>
-            {formattedTotalDelayed} {t('common.tabs')}
+    <div className='dl-card p-5'>
+      <div className='mb-4 flex items-center justify-between gap-3'>
+        <div className='flex items-center gap-2'>
+          <span className='flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--dl-border)] bg-[var(--dl-well)] text-[var(--dl-ink-secondary)]'>
+            <ChartIcon size={15} />
           </span>
-        </h2>
+          <h2 className='font-display text-[17px] font-bold text-[var(--dl-ink)]'>
+            {t('stats.title')}
+          </h2>
+        </div>
 
-        {totalDelayed === 0 ? (
-          <div className='py-6 text-center text-sm text-base-content/60'>
-            {t('stats.noData')}
-          </div>
-        ) : (
-          <div className='grid grid-cols-2 gap-4 sm:grid-cols-4'>
-            <div className='rounded-lg bg-base-100/70 p-4 shadow-sm'>
-              <div className='text-xs text-base-content/70'>
-                {t('stats.totalDelayed')}
-              </div>
-              <div className='mt-1 text-2xl font-extrabold tabular-nums text-delayo-orange'>
-                {formattedTotalDelayed}
-              </div>
-            </div>
-
-            <div className='rounded-lg bg-base-100/70 p-4 shadow-sm'>
-              <div className='text-xs text-base-content/70'>
-                {t('stats.totalWoken')}
-              </div>
-              <div className='mt-1 text-2xl font-extrabold tabular-nums text-success'>
-                {formattedTotalWoken}
-              </div>
-            </div>
-
-            <div className='rounded-lg bg-base-100/70 p-4 shadow-sm'>
-              <div className='text-xs text-base-content/70'>
-                {t('stats.focusPreserved')}
-              </div>
-              <div className='mt-1 text-2xl font-extrabold tabular-nums text-info'>
-                {focusHours > 0
-                  ? `~${formatAnalyticsNumber(focusHours, i18n.language)}${t('stats.hours')} ${formatAnalyticsNumber(focusRemainingMinutes, i18n.language)}${t('stats.minutes')}`
-                  : `~${formatAnalyticsNumber(focusRemainingMinutes, i18n.language)}${t('stats.minutes')}`}
-              </div>
-            </div>
-
-            <div className='rounded-lg bg-base-100/70 p-4 shadow-sm'>
-              <div className='text-xs text-base-content/70'>
-                {t('stats.favoritePreset')}
-              </div>
-              <div className='mt-1 truncate text-lg font-bold text-delayo-purple'>
-                {topPresetName}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {totalDelayed > 0 && (
-          <p className='mt-4 text-xs text-base-content/60'>
-            {t('stats.focusPreservedDescription')}
-          </p>
-        )}
-
-        {showAnalyticsToggle && (
-          <div className='mt-6 border-t border-base-200 pt-4'>
-            <div className='form-control'>
-              <label htmlFor={toggleId} className='label cursor-pointer justify-between'>
-                <div className='flex flex-col pr-4'>
-                  <span className='label-text font-medium'>
-                    {t('settings.analytics.enable')}
-                  </span>
-                  <span className='text-xs text-base-content/60'>
-                    {t('settings.analytics.description')}
-                  </span>
-                </div>
-                <input
-                  id={toggleId}
-                  type='checkbox'
-                  className='toggle toggle-primary'
-                  checked={enabled}
-                  onChange={(e) => void handleToggleAnalytics(e.target.checked)}
-                  aria-label={t('settings.analytics.enable')}
-                />
-              </label>
-            </div>
-          </div>
-        )}
+        <span className='dl-tabular-mono rounded-full border border-[var(--dl-border-strong)] bg-[var(--dl-surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--dl-ink-secondary)]'>
+          {formattedTotalDelayed} {t('common.tabs')}
+        </span>
       </div>
+
+      {totalDelayed === 0 ? (
+        <div className='rounded-xl border border-dashed border-[var(--dl-border-strong)] bg-[var(--dl-surface-elevated)] px-4 py-8 text-center text-sm text-[var(--dl-ink-muted)]'>
+          {t('stats.noData')}
+        </div>
+      ) : (
+        <div
+          className={`grid gap-2.5 ${
+            showAnalyticsToggle
+              ? 'grid-cols-2 sm:grid-cols-4'
+              : 'grid-cols-2'
+          }`}
+        >
+          <div className='rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-3.5'>
+            <div className='text-xs font-medium text-[var(--dl-ink-muted)]'>
+              {t('stats.totalDelayed')}
+            </div>
+            <div className='dl-tabular-mono mt-1.5 text-2xl font-bold tracking-tight text-[var(--dl-ember-text)]'>
+              {formattedTotalDelayed}
+            </div>
+          </div>
+
+          <div className='rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-3.5'>
+            <div className='text-xs font-medium text-[var(--dl-ink-muted)]'>
+              {t('stats.totalWoken')}
+            </div>
+            <div className='dl-tabular-mono mt-1.5 text-2xl font-bold tracking-tight text-[var(--dl-success)]'>
+              {formattedTotalWoken}
+            </div>
+          </div>
+
+          <div className='rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-3.5'>
+            <div className='text-xs font-medium text-[var(--dl-ink-muted)]'>
+              {t('stats.focusPreserved')}
+            </div>
+            <div className='dl-tabular-mono mt-1.5 text-xl font-bold tracking-tight text-[var(--dl-ink)]'>
+              {focusLabel}
+            </div>
+          </div>
+
+          <div className='rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-3.5'>
+            <div className='text-xs font-medium text-[var(--dl-ink-muted)]'>
+              {t('stats.favoritePreset')}
+            </div>
+            <div className='mt-1.5 truncate text-[15px] font-semibold text-[var(--dl-ink)]'>
+              {topPresetName}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {totalDelayed > 0 && (
+        <p className='mt-3 text-xs leading-relaxed text-[var(--dl-ink-muted)]'>
+          {t('stats.focusPreservedDescription')}
+        </p>
+      )}
+
+      {showAnalyticsToggle && (
+        <div className='mt-4 border-t border-[var(--dl-border)] pt-4'>
+          <label
+            htmlFor={toggleId}
+            className='flex cursor-pointer items-center justify-between gap-4'
+          >
+            <div className='min-w-0'>
+              <span className='block text-sm font-medium text-[var(--dl-ink)]'>
+                {t('settings.analytics.enable')}
+              </span>
+              <span className='mt-0.5 block text-xs leading-relaxed text-[var(--dl-ink-muted)]'>
+                {t('settings.analytics.description')}
+              </span>
+            </div>
+            <span className='relative inline-flex shrink-0 items-center'>
+              <input
+                id={toggleId}
+                type='checkbox'
+                className='peer sr-only'
+                checked={enabled}
+                onChange={(e) => void handleToggleAnalytics(e.target.checked)}
+                aria-label={t('settings.analytics.enable')}
+              />
+              <span className='h-6 w-10 rounded-full border border-[var(--dl-border-strong)] bg-[var(--dl-well)] transition-colors peer-checked:border-[var(--dl-ember)] peer-checked:bg-[var(--dl-ember)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--dl-ember)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--dl-surface)]' />
+              <span className='pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-[var(--dl-surface)] shadow-sm transition-transform peer-checked:translate-x-4 peer-checked:bg-[var(--dl-ember-ink)]' />
+            </span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }

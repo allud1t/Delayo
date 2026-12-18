@@ -19,6 +19,8 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.5
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -29,11 +31,40 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit all dependencies for high and critical advisories
+        run: pnpm audit --audit-level high
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level moderate
+
       - name: Lint
         run: pnpm lint
 
       - name: Test
         run: pnpm test
 
+      - name: Validate release metadata
+        run: pnpm release:validate
+
       - name: Build
         run: pnpm build
+
+      - name: Validate compact Chrome Web Store package
+        run: pnpm release:validate:package
+
+      - name: Package extension zip
+        shell: pwsh
+        run: ./scripts/zip.ps1
+
+      - name: Install Chromium for extension E2E
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Chrome extension E2E
+        run: xvfb-run --auto-servernum pnpm test:e2e
+
+      - name: Upload release zip preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: delayo-extension-zip
+          path: artifacts/delayo-chrome-web-store-*.zip
+          if-no-files-found: error

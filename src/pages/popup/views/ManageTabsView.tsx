@@ -1,20 +1,37 @@
 import React, { useMemo, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import useDelayedTabs from '@hooks/useDelayedTabs';
 import { Link } from '@tanstack/react-router';
-import { DelayedTab } from '@types';
-import { formatDateTime, formatTimeLeft } from '@utils/dateTime';
 import { useTranslation } from 'react-i18next';
 
-import useTheme from '../../../utils/useTheme';
+import useDelayedTabs from '@hooks/useDelayedTabs';
+import { DelayedTab } from '@types';
+import { formatDateTime, formatTimeLeft } from '@utils/dateTime';
+import {
+  extractTabDomain,
+  formatCompactCount,
+  isRenderableFaviconUrl,
+} from '@utils/presetFormatting';
+import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  CheckSquareIcon,
+  CloseIcon,
+  EmptyQueueIllustration,
+  GlobeIcon,
+  HistoryIcon,
+  RepeatIcon,
+  TrashIcon,
+} from '../../../components/icons/DelayoIcons';
+import PopupHeader from '../../../components/PopupHeader';
 
 function ManageTabsView(): React.ReactElement {
   const { t, i18n } = useTranslation();
   const { delayedTabs, loading, removeDelayedTabs, wakeDelayedTabs } =
     useDelayedTabs();
-  const { theme, toggleTheme } = useTheme();
   const [selectedTabs, setSelectedTabs] = useState<string[]>([]);
   const [selectMode, setSelectMode] = useState(false);
+  const [failedFavicons, setFailedFavicons] = useState<Record<string, boolean>>(
+    {}
+  );
 
   const locale =
     i18n.language ||
@@ -46,7 +63,6 @@ function ManageTabsView(): React.ReactElement {
       if (current) {
         setSelectedTabs([]);
       }
-
       return !current;
     });
   };
@@ -79,199 +95,244 @@ function ManageTabsView(): React.ReactElement {
 
   if (loading) {
     return (
-      <div className='flex min-h-[300px] items-center justify-center'>
-        <span className='loading loading-spinner loading-lg' />
+      <div className='w-[600px] max-w-full bg-[var(--dl-bg)] px-5 py-4'>
+        <div className='h-8 w-36 animate-pulse rounded-md bg-[var(--dl-well)]' />
+        <div className='mt-3 space-y-2'>
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={idx}
+              className='h-16 animate-pulse rounded-xl bg-[var(--dl-surface)]'
+            />
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className='card w-[40rem] max-w-full rounded-none bg-base-300 shadow-md'>
-      <div className='card-body p-6'>
-        <div className='mb-5 flex items-center justify-between'>
-          <div className='flex items-center'>
-            <Link
-              to='/'
-              className='btn btn-circle btn-ghost btn-sm mr-3 touch-manipulation transition-colors duration-200 hover:bg-base-100 focus-visible:ring-2 focus-visible:ring-delayo-orange/60'
-              aria-label={t('common.back')}
-            >
-              <FontAwesomeIcon icon='arrow-left' aria-hidden='true' />
-            </Link>
-            <h2 className='card-title font-bold text-delayo-orange'>
-              {t('manageTabs.title')}
-            </h2>
-          </div>
+    <div className='dl-view-enter w-[600px] max-w-full bg-[var(--dl-bg)] px-5 pb-4 pt-4'>
+      <PopupHeader
+        title={t('manageTabs.title')}
+        backTo='/'
+        rightBadge={
+          delayedTabs.length > 0
+            ? formatCompactCount(delayedTabs.length)
+            : undefined
+        }
+        rightAction={
           <button
             type='button'
-            className='btn btn-circle btn-ghost btn-sm touch-manipulation transition-colors duration-200 hover:bg-base-100 focus-visible:ring-2 focus-visible:ring-delayo-orange/60'
-            onClick={toggleTheme}
-            aria-label={t('common.theme.toggle', {
-              theme:
-                theme === 'light'
-                  ? t('common.theme.dark')
-                  : t('common.theme.light'),
-            })}
+            className='dl-focus inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--dl-border)] bg-[var(--dl-surface)] px-3 text-xs font-medium text-[var(--dl-ink-secondary)] transition-colors duration-150 hover:border-[var(--dl-border-strong)] hover:text-[var(--dl-ink)]'
+            onClick={() => {
+              void chrome.tabs.create({
+                url: chrome.runtime.getURL('public/html/options.html?tab=history'),
+              });
+            }}
           >
-            <FontAwesomeIcon
-              icon={theme === 'light' ? 'moon' : 'sun'}
-              className={
-                theme === 'light' ? 'text-delayo-purple' : 'text-delayo-yellow'
-              }
-              aria-hidden='true'
-            />
+            <HistoryIcon size={13} aria-hidden='true' />
+            <span>{t('history.title')}</span>
           </button>
-        </div>
+        }
+      />
 
-        {delayedTabs.length === 0 ? (
-          <div className='flex flex-col items-center justify-center p-6 text-center'>
-            <FontAwesomeIcon
-              icon='hourglass-empty'
-              className='mb-4 h-12 w-12 text-neutral-400'
-              aria-hidden='true'
-            />
-            <h3 className='mb-2 text-lg font-medium'>
-              {t('manageTabs.noTabs')}
-            </h3>
-            <p className='text-sm text-base-content/70'>
-              {t('manageTabs.noDelayedTabs')}
-            </p>
-          </div>
-        ) : (
-          <div className='max-h-[400px] overflow-y-auto'>
-            <div className='mb-3 flex items-center justify-between'>
-              <div className='flex items-center'>
+      {delayedTabs.length === 0 ? (
+        <div className='dl-card flex flex-col items-center px-6 py-10 text-center'>
+          <EmptyQueueIllustration className='mb-4' />
+          <h2 className='font-display text-lg font-bold text-[var(--dl-ink)]'>
+            {t('manageTabs.noTabs')}
+          </h2>
+          <p className='mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-[var(--dl-ink-secondary)]'>
+            {t('manageTabs.noDelayedTabs')}
+          </p>
+          <Link
+            to='/'
+            className='dl-focus mt-5 inline-flex h-10 items-center rounded-full bg-[var(--dl-ember)] px-5 text-[13px] font-semibold text-[var(--dl-ember-ink)] transition-colors hover:bg-[var(--dl-ember-hover)]'
+          >
+            {t('popup.notFound.backHome')}
+          </Link>
+        </div>
+      ) : (
+        <div className='flex flex-col gap-2.5'>
+          {/* Action Toolbar */}
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <div className='flex items-center gap-1.5'>
+              <button
+                type='button'
+                className={`dl-focus inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
+                  selectMode
+                    ? 'border-[var(--dl-border-strong)] bg-[var(--dl-surface)] text-[var(--dl-ink)]'
+                    : 'border-[var(--dl-border)] bg-[var(--dl-surface)] text-[var(--dl-ink-secondary)] hover:border-[var(--dl-border-strong)] hover:text-[var(--dl-ink)]'
+                }`}
+                onClick={toggleSelectMode}
+                title={
+                  selectMode
+                    ? t('manageTabs.cancelSelection')
+                    : t('manageTabs.selectMode')
+                }
+              >
+                {selectMode ? (
+                  <CloseIcon size={13} />
+                ) : (
+                  <CheckSquareIcon size={14} />
+                )}
+                <span>
+                  {selectMode ? t('manageTabs.cancel') : t('manageTabs.select')}
+                </span>
+              </button>
+
+              {selectMode && (
                 <button
                   type='button'
-                  className={`btn btn-sm ${selectMode ? 'btn-outline' : ''}`}
-                  style={
-                    !selectMode
-                      ? { backgroundColor: '#ffb26f', color: '#3B1B00' }
-                      : {}
-                  }
-                  onClick={toggleSelectMode}
-                  title={
-                    selectMode
-                      ? t('manageTabs.cancelSelection')
-                      : t('manageTabs.selectMode')
-                  }
+                  className='dl-focus inline-flex h-9 items-center rounded-full border border-transparent px-3 text-[13px] font-medium text-[var(--dl-ink-secondary)] transition-colors hover:bg-[var(--dl-well)] hover:text-[var(--dl-ink)]'
+                  onClick={toggleSelectAll}
                 >
-                  <FontAwesomeIcon
-                    icon={selectMode ? 'times' : 'check-square'}
-                    className='mr-2'
-                    aria-hidden='true'
-                  />
-                  {selectMode ? t('manageTabs.cancel') : t('manageTabs.select')}
+                  {selectedTabs.length === delayedTabs.length
+                    ? t('manageTabs.deselectAll')
+                    : t('manageTabs.selectAll')}
                 </button>
-                {selectMode && (
-                  <button
-                    type='button'
-                    className='btn btn-ghost btn-sm ml-2'
-                    onClick={toggleSelectAll}
-                  >
-                    {selectedTabs.length === delayedTabs.length
-                      ? t('manageTabs.deselectAll')
-                      : t('manageTabs.selectAll')}
-                  </button>
-                )}
-              </div>
-              {selectMode && selectedTabs.length > 0 && (
-                <div className='flex space-x-2'>
-                  <button
-                    type='button'
-                    className='btn btn-sm'
-                    style={{ backgroundColor: '#ffb26f', color: '#3B1B00' }}
-                    onClick={() => void wakeSelectedTabs()}
-                  >
-                    {t('manageTabs.wakeUp')} ({selectedTabs.length})
-                  </button>
-                  <button
-                    type='button'
-                    className='btn btn-outline btn-error btn-sm'
-                    onClick={() => void removeSelectedTabs()}
-                  >
-                    {t('manageTabs.remove')} ({selectedTabs.length})
-                  </button>
-                </div>
               )}
             </div>
 
-            <div className='space-y-3'>
-              {delayedTabs.map((tab) => (
+            {selectMode && selectedTabs.length > 0 && (
+              <div className='flex items-center gap-1.5'>
+                <button
+                  type='button'
+                  className='dl-focus inline-flex h-9 items-center gap-1 rounded-full bg-[var(--dl-ember)] px-3.5 text-[13px] font-semibold text-[var(--dl-ember-ink)] transition-colors hover:bg-[var(--dl-ember-hover)]'
+                  onClick={() => void wakeSelectedTabs()}
+                >
+                  <span>
+                    {t('manageTabs.wakeUp')} ({selectedTabs.length})
+                  </span>
+                </button>
+                <button
+                  type='button'
+                  className='dl-focus inline-flex h-9 items-center rounded-full border border-[var(--dl-danger)]/40 bg-[var(--dl-danger-soft)] px-3.5 text-[13px] font-semibold text-[var(--dl-danger)] transition-colors hover:border-[var(--dl-danger)]'
+                  onClick={() => void removeSelectedTabs()}
+                >
+                  {t('manageTabs.remove')} ({selectedTabs.length})
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Delayed Tab Rows */}
+          <div className='max-h-[410px] space-y-2 overflow-y-auto pr-0.5'>
+            {delayedTabs.map((tab) => {
+              const isSelected = selectedTabs.includes(tab.id);
+              const domain = extractTabDomain(tab.url);
+              const showFavicon =
+                isRenderableFaviconUrl(tab.favicon) && !failedFavicons[tab.id];
+
+              return (
                 <div
                   key={tab.id}
-                  className='flex items-center justify-between rounded-lg border border-base-200/60 bg-base-100/70 p-4 transition-colors duration-150 hover:bg-base-100'
+                  className={`flex items-center justify-between gap-2.5 rounded-xl border p-3.5 transition-colors ${
+                    isSelected
+                      ? 'border-[var(--dl-ember)] bg-[var(--dl-ember-soft)]'
+                      : 'border-[var(--dl-border)] bg-[var(--dl-surface)] hover:border-[var(--dl-border-strong)]'
+                  }`}
                 >
-                  <div className='flex items-center'>
+                  <div className='flex min-w-0 flex-1 items-center gap-3'>
                     {selectMode && (
                       <button
                         type='button'
-                        className='mr-3 cursor-pointer'
+                        className={`dl-focus flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                          isSelected
+                            ? 'border-[var(--dl-ember)] bg-[var(--dl-ember)] text-[var(--dl-ember-ink)]'
+                            : 'border-[var(--dl-border-strong)] bg-[var(--dl-surface-elevated)] text-transparent hover:border-[var(--dl-ember)]'
+                        }`}
                         onClick={() => toggleSelectTab(tab.id)}
                         aria-label={t('manageTabs.toggleSelection')}
+                        aria-pressed={isSelected}
                       >
-                        <FontAwesomeIcon
-                          icon={
-                            selectedTabs.includes(tab.id)
-                              ? 'check-square'
-                              : 'square'
-                          }
-                          className={
-                            selectedTabs.includes(tab.id)
-                              ? 'text-delayo-orange'
-                              : 'text-base-content/50'
-                          }
-                          style={{ fontSize: 'large' }}
-                          aria-hidden='true'
-                        />
+                        <CheckIcon size={13} />
                       </button>
                     )}
-                    {tab.favicon && (
-                      <img
-                        src={tab.favicon}
-                        alt={t('common.faviconAlt')}
-                        width={20}
-                        height={20}
-                        className='mr-3 h-5 w-5 rounded-sm'
-                        onError={(event) => {
-                          event.currentTarget.style.display = 'none';
-                        }}
-                      />
-                    )}
-                    <div className='mr-4 max-w-[200px]'>
-                      <div className='truncate text-sm font-medium text-base-content/80'>
-                        {tab.title || t('manageTabs.untitledTab')}
+
+                    <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--dl-border)] bg-[var(--dl-well)]'>
+                      {showFavicon ? (
+                        <img
+                          src={tab.favicon}
+                          alt={t('common.faviconAlt')}
+                          width={16}
+                          height={16}
+                          className='h-4 w-4 rounded-[2px] object-contain'
+                          onError={() =>
+                            setFailedFavicons((prev) => ({
+                              ...prev,
+                              [tab.id]: true,
+                            }))
+                          }
+                        />
+                      ) : (
+                        <GlobeIcon
+                          size={15}
+                          className='text-[var(--dl-ink-muted)]'
+                        />
+                      )}
+                    </div>
+
+                    <div className='min-w-0 flex-1'>
+                      <div className='flex items-center gap-1.5'>
+                        <span className='truncate text-sm font-medium text-[var(--dl-ink)]'>
+                          {tab.title || t('manageTabs.untitledTab')}
+                        </span>
+                        {tab.isRecurring && (
+                          <span
+                            className='inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--dl-ember-soft)] text-[var(--dl-ember-text)]'
+                            title={t('popup.delayOptions.recurring')}
+                          >
+                            <RepeatIcon size={11} />
+                          </span>
+                        )}
                       </div>
-                      <div className='truncate text-xs text-base-content/60'>
-                        {formatDateTime(tab.wakeTime, locale)} (
-                        {formatTimeLeft(tab.wakeTime, timeLeftLabels)})
+
+                      <div className='mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--dl-ink-muted)]'>
+                        {domain && (
+                          <>
+                            <span className='max-w-[130px] truncate'>
+                              {domain}
+                            </span>
+                            <span aria-hidden='true'>·</span>
+                          </>
+                        )}
+                        <span className='dl-tabular-mono'>
+                          {formatDateTime(tab.wakeTime, locale)}
+                        </span>
+                        <span className='dl-tabular-mono rounded-md bg-[var(--dl-well)] px-2 py-0.5 text-[11px] font-semibold text-[var(--dl-ink-secondary)]'>
+                          {formatTimeLeft(tab.wakeTime, timeLeftLabels)}
+                        </span>
                       </div>
                     </div>
                   </div>
+
                   {!selectMode && (
-                    <div className='flex space-x-2'>
+                    <div className='flex shrink-0 items-center gap-1.5'>
                       <button
                         type='button'
-                        className='btn btn-sm'
-                        style={{ backgroundColor: '#ffb26f', color: '#3B1B00' }}
+                        className='dl-focus inline-flex h-8 items-center gap-1 rounded-full border border-[var(--dl-border-strong)] bg-[var(--dl-surface-elevated)] px-3 text-xs font-semibold text-[var(--dl-ink)] transition-colors hover:border-[var(--dl-ember)] hover:bg-[var(--dl-ember)] hover:text-[var(--dl-ember-ink)]'
                         onClick={() => void wakeTabNow(tab)}
                       >
-                        {t('manageTabs.wakeUp')}
+                        <span>{t('manageTabs.wakeUp')}</span>
+                        <ArrowUpRightIcon size={12} />
                       </button>
                       <button
                         type='button'
-                        className='btn btn-outline btn-error btn-sm'
+                        className='dl-focus flex h-8 w-8 items-center justify-center rounded-full border border-[var(--dl-border)] text-[var(--dl-ink-muted)] transition-colors hover:border-[var(--dl-danger)]/40 hover:bg-[var(--dl-danger-soft)] hover:text-[var(--dl-danger)]'
                         onClick={() => void removeTab(tab)}
+                        aria-label={t('manageTabs.remove')}
+                        title={t('manageTabs.remove')}
                       >
-                        {t('manageTabs.remove')}
+                        <TrashIcon size={14} />
                       </button>
                     </div>
                   )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

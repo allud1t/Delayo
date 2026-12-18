@@ -1,6 +1,11 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
+
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from './icons/DelayoIcons';
 
 interface CustomCalendarProps {
   selectedDate: Date;
@@ -22,7 +27,6 @@ function CustomCalendar({
     navigator.language ||
     'pt-BR';
 
-  // Navigation state (month and year currently being viewed)
   const [viewDate, setViewDate] = useState<Date>(
     () => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
   );
@@ -60,9 +64,14 @@ function CustomCalendar({
     setYearDraft(String(viewDate.getFullYear()));
   }, [viewDate]);
 
+  useEffect(() => {
+    setViewDate(
+      new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
+    );
+  }, [selectedDate]);
+
   const weekdays = useMemo(() => {
-    // Generate short weekday labels starting from Sunday (0) to Saturday (6)
-    const baseSunday = new Date(2023, 0, 1); // Jan 1 2023 was Sunday
+    const baseSunday = new Date(2023, 0, 1);
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(baseSunday);
       d.setDate(baseSunday.getDate() + i);
@@ -92,7 +101,6 @@ function CustomCalendar({
     const sel = new Date(selectedDate);
     sel.setHours(0, 0, 0, 0);
 
-    // Prev month padding days
     for (let i = firstDayIndex - 1; i >= 0; i--) {
       const d = new Date(year, month - 1, prevMonthLastDate - i);
       d.setHours(0, 0, 0, 0);
@@ -105,7 +113,6 @@ function CustomCalendar({
       });
     }
 
-    // Current month days
     for (let day = 1; day <= lastDate; day++) {
       const d = new Date(year, month, day);
       d.setHours(0, 0, 0, 0);
@@ -118,7 +125,6 @@ function CustomCalendar({
       });
     }
 
-    // Next month padding days to complete 35 or 42 cells
     const remaining = (7 - (days.length % 7)) % 7;
     for (let day = 1; day <= remaining; day++) {
       const d = new Date(year, month + 1, day);
@@ -161,7 +167,6 @@ function CustomCalendar({
   };
 
   const handleSelect = (d: Date) => {
-    // Preserve hours and minutes from selectedDate
     const newSelected = new Date(d);
     newSelected.setHours(
       selectedDate.getHours(),
@@ -174,27 +179,20 @@ function CustomCalendar({
   };
 
   return (
-    <div
-      className={`relative rounded-lg border border-base-200/60 bg-base-100/70 p-3 ${className}`}
-    >
-      {/* Calendar Header */}
-      <div className='mb-2 flex items-center justify-between px-1'>
+    <div className={`relative ${className}`}>
+      <div className='mb-2 flex items-center justify-between'>
         <button
           type='button'
-          className='btn btn-circle btn-ghost btn-xs touch-manipulation text-base-content/70 hover:bg-base-200 hover:text-delayo-orange focus-visible:ring-2 focus-visible:ring-delayo-orange/60'
+          className='dl-focus flex h-8 w-8 items-center justify-center rounded-full border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] text-[var(--dl-ink-secondary)] transition-colors hover:border-[var(--dl-border-strong)] hover:text-[var(--dl-ink)]'
           onClick={handlePrevMonth}
           aria-label={t('calendar.previousMonth')}
         >
-          <FontAwesomeIcon
-            icon='chevron-left'
-            className='h-3 w-3'
-            aria-hidden='true'
-          />
+          <ChevronLeftIcon size={15} />
         </button>
 
         <button
           type='button'
-          className='btn btn-ghost btn-xs h-7 min-h-0 touch-manipulation gap-1 rounded-md px-2 text-xs font-bold capitalize text-base-content hover:bg-base-200 hover:text-delayo-orange focus-visible:ring-2 focus-visible:ring-delayo-orange/60'
+          className='dl-focus inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] font-semibold capitalize text-[var(--dl-ink)] transition-colors hover:bg-[var(--dl-well)] hover:text-[var(--dl-ember-text)]'
           onClick={() => setIsNavigationOpen((current) => !current)}
           aria-expanded={isNavigationOpen}
           aria-controls={navigationId}
@@ -204,35 +202,33 @@ function CustomCalendar({
               : 'calendar.openNavigation'
           )}
         >
-          {monthYearLabel}
-          <FontAwesomeIcon
-            icon='chevron-down'
-            className={`h-2.5 w-2.5 transition-transform duration-150 ${isNavigationOpen ? 'rotate-180' : ''}`}
-            aria-hidden='true'
+          <span>{monthYearLabel}</span>
+          <ChevronDownIcon
+            size={13}
+            className={`transition-transform duration-150 ${
+              isNavigationOpen ? 'rotate-180' : ''
+            }`}
           />
         </button>
 
         <button
           type='button'
-          className='btn btn-circle btn-ghost btn-xs touch-manipulation text-base-content/70 hover:bg-base-200 hover:text-delayo-orange focus-visible:ring-2 focus-visible:ring-delayo-orange/60'
+          className='dl-focus flex h-8 w-8 items-center justify-center rounded-full border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] text-[var(--dl-ink-secondary)] transition-colors hover:border-[var(--dl-border-strong)] hover:text-[var(--dl-ink)]'
           onClick={handleNextMonth}
           aria-label={t('calendar.nextMonth')}
         >
-          <FontAwesomeIcon
-            icon='chevron-right'
-            className='h-3 w-3'
-            aria-hidden='true'
-          />
+          <ChevronRightIcon size={15} />
         </button>
       </div>
 
       {isNavigationOpen && (
         <div
           id={navigationId}
-          className='absolute left-3 right-3 top-[5.25rem] z-20 rounded-lg border border-base-200/60 bg-base-200 p-2 shadow-lg'
+          style={{ boxShadow: 'var(--dl-shadow-popover)' }}
+          className='absolute left-0 right-0 top-10 z-20 rounded-xl border border-[var(--dl-border-strong)] bg-[var(--dl-surface)] p-2.5'
         >
           <div className='mb-2 flex items-center justify-between gap-2'>
-            <span className='text-[10px] font-semibold text-base-content/60'>
+            <span className='text-xs font-medium text-[var(--dl-ink-muted)]'>
               {t('calendar.year')}
             </span>
             <input
@@ -242,7 +238,7 @@ function CustomCalendar({
               step='1'
               inputMode='numeric'
               autoComplete='off'
-              className='input input-xs input-bordered h-7 w-20 bg-base-100 text-center text-xs font-semibold text-base-content focus:outline-none focus-visible:ring-2 focus-visible:ring-delayo-orange/60'
+              className='dl-focus dl-tabular-mono h-8 w-20 rounded-md border border-[var(--dl-border-strong)] bg-[var(--dl-well)] px-2 text-center text-[13px] font-semibold text-[var(--dl-ink)]'
               value={yearDraft}
               onChange={(event) => setYearDraft(event.target.value)}
               onBlur={(event) => commitYear(event.target.value)}
@@ -256,51 +252,60 @@ function CustomCalendar({
           </div>
 
           <div className='grid grid-cols-4 gap-1'>
-            {monthOptions.map((month) => (
-              <button
-                key={month.value}
-                type='button'
-                className={`btn btn-xs h-7 min-h-0 touch-manipulation rounded-md px-1 text-[10px] font-semibold capitalize focus-visible:ring-2 focus-visible:ring-delayo-orange/60 ${viewDate.getMonth() === month.value ? 'btn-primary' : 'btn-ghost border border-base-300 bg-transparent hover:bg-base-100'}`}
-                onClick={() => handleMonthSelect(month.value)}
-              >
-                {month.label}
-              </button>
-            ))}
+            {monthOptions.map((month) => {
+              const active = viewDate.getMonth() === month.value;
+              return (
+                <button
+                  key={month.value}
+                  type='button'
+                  className={`dl-focus h-8 rounded-md text-xs font-semibold capitalize transition-colors ${
+                    active
+                      ? 'bg-[var(--dl-ember)] text-[var(--dl-ember-ink)]'
+                      : 'border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] text-[var(--dl-ink-secondary)] hover:bg-[var(--dl-well)] hover:text-[var(--dl-ink)]'
+                  }`}
+                  onClick={() => handleMonthSelect(month.value)}
+                >
+                  {month.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* Weekday headers */}
       <div className='mb-1 grid grid-cols-7 text-center'>
         {weekdays.map((day, idx) => (
           <span
             key={`${day}-${idx}`}
-            className='text-[10px] font-semibold text-base-content/50'
+            className='py-1 text-[11px] font-semibold tracking-wider text-[var(--dl-ink-muted)]'
           >
             {day}
           </span>
         ))}
       </div>
 
-      {/* Days grid */}
-      <div className='grid grid-cols-7 gap-1 text-center'>
+      <div className='grid grid-cols-7 gap-0.5 text-center'>
         {daysInGrid.map((item, idx) => {
           const dayNumber = item.date.getDate();
 
-          let btnClass =
-            'h-7 w-7 rounded-lg text-xs font-medium flex items-center justify-center mx-auto';
+          let cellClasses =
+            'dl-focus dl-tabular-mono mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-[13px] font-medium transition-colors ';
 
           if (item.isSelected) {
-            btnClass += ' bg-delayo-orange text-white font-bold shadow-sm';
+            cellClasses +=
+              'bg-[var(--dl-ember)] font-bold text-[var(--dl-ember-ink)]';
           } else if (item.isDisabled) {
-            btnClass += ' opacity-25 cursor-not-allowed text-base-content/40';
+            cellClasses +=
+              'cursor-not-allowed text-[var(--dl-ink-muted)] opacity-30';
           } else if (item.isToday) {
-            btnClass +=
-              ' border border-delayo-orange/60 font-bold text-delayo-orange hover:bg-delayo-orange/10';
+            cellClasses +=
+              'border border-[var(--dl-ember)] font-semibold text-[var(--dl-ember-text)] hover:bg-[var(--dl-ember-soft)]';
           } else if (!item.isCurrentMonth) {
-            btnClass += ' opacity-40 hover:bg-base-200 text-base-content/60';
+            cellClasses +=
+              'text-[var(--dl-ink-muted)] opacity-55 hover:bg-[var(--dl-well)]';
           } else {
-            btnClass += ' hover:bg-base-200 text-base-content/90';
+            cellClasses +=
+              'text-[var(--dl-ink)] hover:bg-[var(--dl-well)]';
           }
 
           return (
@@ -308,7 +313,7 @@ function CustomCalendar({
               key={`${item.date.toISOString()}-${idx}`}
               type='button'
               disabled={item.isDisabled}
-              className={btnClass}
+              className={cellClasses}
               onClick={() => handleSelect(item.date)}
             >
               {dayNumber}

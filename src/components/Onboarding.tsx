@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
-import {
-  faArrowLeft,
-  faArrowRight,
-  faCalendarAlt,
-  faClock,
-  faCog,
-  faHourglassHalf,
-  faRepeat,
-  faTimes,
-} from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
 
 import { setOnboardingCompleted } from '../utils/extensionStorage';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CloseIcon,
+  OnboardingIllustration,
+} from './icons/DelayoIcons';
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -43,115 +38,99 @@ function Onboarding({ onComplete }: OnboardingProps): React.ReactElement {
     onComplete();
   };
 
-  const renderStep = (): React.ReactElement | null => {
+  const renderStepBody = (): React.ReactElement | null => {
     switch (currentStep) {
       case 0:
         return (
-          <div className='flex flex-col items-center text-center'>
-            <div className='mb-6 text-5xl text-primary'>
-              <FontAwesomeIcon icon={faHourglassHalf} />
-            </div>
-            <h2 className='mb-4 text-2xl font-bold'>
+          <>
+            <h2 className='font-display text-xl font-bold tracking-tight text-[var(--dl-ink)]'>
               {t('onboarding.welcome.title')}
             </h2>
-            <p className='mb-4 text-lg'>
+            <p className='mt-2 text-sm leading-relaxed text-[var(--dl-ink-secondary)]'>
               {t('onboarding.welcome.description')}
             </p>
-          </div>
+          </>
         );
       case 1:
         return (
-          <div className='flex flex-col items-center text-center'>
-            <div className='mb-6 text-5xl text-primary'>
-              <FontAwesomeIcon icon={faClock} />
-            </div>
-            <h2 className='mb-4 text-2xl font-bold'>
+          <>
+            <h2 className='font-display text-xl font-bold tracking-tight text-[var(--dl-ink)]'>
               {t('onboarding.delayOptions.title')}
             </h2>
-            <p className='mb-4 text-lg'>
+            <p className='mt-2 text-sm leading-relaxed text-[var(--dl-ink-secondary)]'>
               {t('onboarding.delayOptions.description')}
             </p>
-            <div className='w-full max-w-xs rounded-lg bg-base-200 p-3'>
-              <ul className='space-y-2 text-left text-base'>
-                <li>{t('popup.delayOptions.laterToday', { hours: 3 })}</li>
-                <li>{t('popup.delayOptions.tomorrow', { time: '09:00' })}</li>
-                <li>
-                  {t('popup.delayOptions.weekend', {
-                    day: t('popup.weekdays.saturday'),
-                    time: '09:00',
-                  })}
+            <div className='mt-4 w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-3 text-left'>
+              <ul className='space-y-1.5 text-[13px] font-medium text-[var(--dl-ink-secondary)]'>
+                <li className='flex items-center justify-between'>
+                  <span>{t('popup.delayOptions.laterToday', { hours: 3 })}</span>
+                  <span className='dl-tabular-mono text-xs text-[var(--dl-ember-text)]'>
+                    +3h
+                  </span>
+                </li>
+                <li className='flex items-center justify-between'>
+                  <span>{t('popup.delayOptions.tomorrow', { time: '09:00' })}</span>
+                  <span className='dl-tabular-mono text-xs text-[var(--dl-ink-muted)]'>
+                    09:00
+                  </span>
+                </li>
+                <li className='flex items-center justify-between'>
+                  <span>
+                    {t('popup.delayOptions.weekend', {
+                      day: t('popup.weekdays.saturday'),
+                      time: '09:00',
+                    })}
+                  </span>
                 </li>
               </ul>
             </div>
-          </div>
+          </>
         );
       case 2:
         return (
-          <div className='flex flex-col items-center text-center'>
-            <div className='mb-6 text-5xl text-primary'>
-              <FontAwesomeIcon icon={faCalendarAlt} />
-            </div>
-            <h2 className='mb-4 text-2xl font-bold'>
+          <>
+            <h2 className='font-display text-xl font-bold tracking-tight text-[var(--dl-ink)]'>
               {t('onboarding.customDelay.title')}
             </h2>
-            <p className='mb-4 text-lg'>
+            <p className='mt-2 text-sm leading-relaxed text-[var(--dl-ink-secondary)]'>
               {t('onboarding.customDelay.description')}
             </p>
-            <div className='flex w-full max-w-xs justify-center rounded-lg bg-base-200 p-3'>
-              <div className='badge badge-primary'>
-                {t('popup.delayOptions.custom')}
-              </div>
+            <div className='mt-4 inline-flex rounded-full border border-[var(--dl-ember)] bg-[var(--dl-ember-soft)] px-3.5 py-1 text-[13px] font-semibold text-[var(--dl-ember-text)]'>
+              {t('popup.delayOptions.custom')}
             </div>
-          </div>
+          </>
         );
       case 3:
         return (
-          <div className='flex flex-col items-center text-center'>
-            <div className='mb-6 text-5xl text-primary'>
-              <FontAwesomeIcon icon={faRepeat} />
-            </div>
-            <h2 className='mb-4 text-2xl font-bold'>
+          <>
+            <h2 className='font-display text-xl font-bold tracking-tight text-[var(--dl-ink)]'>
               {t('onboarding.recurring.title')}
             </h2>
-            <p className='mb-4 text-lg'>
+            <p className='mt-2 text-sm leading-relaxed text-[var(--dl-ink-secondary)]'>
               {t('onboarding.recurring.description')}
             </p>
-            <div className='flex w-full max-w-xs justify-center rounded-lg bg-base-200 p-3'>
-              <div className='badge badge-primary'>
-                {t('popup.delayOptions.recurring')}
-              </div>
+            <div className='mt-4 inline-flex rounded-full border border-[var(--dl-ember)] bg-[var(--dl-ember-soft)] px-3.5 py-1 text-[13px] font-semibold text-[var(--dl-ember-text)]'>
+              {t('popup.delayOptions.recurring')}
             </div>
-          </div>
+          </>
         );
       case 4:
         return (
-          <div className='flex flex-col items-center text-center'>
-            <div className='mb-6 text-5xl text-primary'>
-              <FontAwesomeIcon icon={faCog} />
-            </div>
-            <h2 className='mb-4 text-2xl font-bold'>
+          <>
+            <h2 className='font-display text-xl font-bold tracking-tight text-[var(--dl-ink)]'>
               {t('onboarding.settings.title')}
             </h2>
-            <p className='mb-4 text-lg'>
+            <p className='mt-2 text-sm leading-relaxed text-[var(--dl-ink-secondary)]'>
               {t('onboarding.settings.description')}
             </p>
-            <div className='w-full max-w-xs rounded-lg bg-base-200 p-3'>
-              <p className='mb-2 text-base'>
-                {t('onboarding.settings.gearClick')}
-                <br />
-                <br />
+            <div className='mt-4 w-full rounded-xl border border-[var(--dl-border)] bg-[var(--dl-surface-elevated)] p-3 text-[13px] leading-relaxed text-[var(--dl-ink-secondary)]'>
+              <div>{t('onboarding.settings.gearClick').replace(/\s*⚙️/g, '')}</div>
+              <div className='my-1 text-xs uppercase tracking-wider text-[var(--dl-ink-muted)]'>
                 {t('onboarding.settings.or')}
-                <br />
-                <br />
-                {t('onboarding.settings.rightClick')}
-              </p>
-              <div className='flex justify-center'>
-                <div className='badge badge-primary'>
-                  {t('common.settings')}
-                </div>
               </div>
+              <div>{t('onboarding.settings.rightClick')}</div>
             </div>
-          </div>
+          </>
         );
       default:
         return null;
@@ -159,52 +138,78 @@ function Onboarding({ onComplete }: OnboardingProps): React.ReactElement {
   };
 
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center bg-base-100 bg-opacity-95 p-4'>
-      <div className='relative w-full max-w-md rounded-lg border-2 border-primary bg-base-100 bg-base-200 p-6 shadow-lg'>
-        <button
-          type='button'
-          onClick={() => {
-            void completeOnboarding();
-          }}
-          className='btn btn-circle btn-error btn-sm absolute right-2 top-2 text-white'
-          aria-label={t('onboarding.close')}
-        >
-          <FontAwesomeIcon icon={faTimes} />
-        </button>
+    <div
+      className='fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]'
+      role='dialog'
+      aria-modal='true'
+      aria-label={t('onboarding.welcome.title')}
+    >
+      <div
+        style={{ boxShadow: 'var(--dl-shadow-popover)' }}
+        className='dl-view-enter relative w-full max-w-[400px] rounded-2xl border border-[var(--dl-border-strong)] bg-[var(--dl-bg)] p-5'
+      >
+        <div className='flex items-center justify-between'>
+          <span className='dl-tabular-mono rounded-full border border-[var(--dl-border)] bg-[var(--dl-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--dl-ink-muted)]'>
+            {currentStep + 1} / {totalSteps}
+          </span>
+          <button
+            type='button'
+            onClick={() => {
+              void completeOnboarding();
+            }}
+            className='dl-icon-btn dl-focus h-8 w-8'
+            aria-label={t('onboarding.close')}
+          >
+            <CloseIcon size={14} />
+          </button>
+        </div>
 
-        <div className='flex min-h-[300px] flex-col justify-between'>
-          <div className='mb-8'>{renderStep()}</div>
-
-          <div className='mt-4 flex items-center justify-between'>
-            <div>
-              {currentStep > 0 && (
-                <button type='button' onClick={prevStep} className='btn btn-outline btn-sm'>
-                  <FontAwesomeIcon icon={faArrowLeft} className='mr-2' />
-                  {t('onboarding.back')}
-                </button>
-              )}
-            </div>
-
-            <div className='flex space-x-1'>
-              {Array.from({ length: totalSteps }).map((_, index) => (
-                <div
-                  key={index}
-                  className={`h-2 w-2 rounded-full ${currentStep === index ? 'bg-primary' : 'bg-base-300'}`}
-                />
-              ))}
-            </div>
-
-            <div>
-              <button type='button' onClick={nextStep} className='btn btn-primary btn-sm'>
-                {currentStep < totalSteps - 1
-                  ? t('onboarding.next')
-                  : t('onboarding.finish')}
-                {currentStep < totalSteps - 1 && (
-                  <FontAwesomeIcon icon={faArrowRight} className='ml-2' />
-                )}
-              </button>
-            </div>
+        <div className='mt-4 flex min-h-[248px] flex-col items-center justify-center text-center'>
+          <div className='mb-4'>
+            <OnboardingIllustration step={currentStep} />
           </div>
+          {renderStepBody()}
+        </div>
+
+        <div className='mt-5 flex items-center justify-between gap-2 border-t border-[var(--dl-border)] pt-4'>
+          <div>
+            {currentStep > 0 && (
+              <button
+                type='button'
+                onClick={prevStep}
+                className='dl-focus inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--dl-border-strong)] bg-[var(--dl-surface)] px-3.5 text-[13px] font-medium text-[var(--dl-ink)] transition-colors hover:bg-[var(--dl-well)]'
+              >
+                <ArrowLeftIcon size={14} />
+                <span>{t('onboarding.back')}</span>
+              </button>
+            )}
+          </div>
+
+          <div className='flex items-center gap-1.5'>
+            {Array.from({ length: totalSteps }).map((_, index) => (
+              <span
+                key={index}
+                className={`h-1.5 rounded-full transition-all ${
+                  currentStep === index
+                    ? 'w-5 bg-[var(--dl-ember)]'
+                    : 'w-1.5 bg-[var(--dl-border-strong)]'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type='button'
+            onClick={nextStep}
+            className='dl-focus inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--dl-ember)] px-4 text-[13px] font-semibold text-[var(--dl-ember-ink)] transition-colors hover:bg-[var(--dl-ember-hover)]'
+          >
+            <span>
+              {currentStep < totalSteps - 1
+                ? t('onboarding.next')
+                : t('onboarding.finish')}
+            </span>
+            {currentStep < totalSteps - 1 && <ArrowRightIcon size={14} />}
+          </button>
         </div>
       </div>
     </div>

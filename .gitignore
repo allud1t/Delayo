@@ -26,6 +26,8 @@ lerna-debug.log*
 # 💥 Relatórios de erros
 *.tsbuildinfo
 coverage/
+playwright-report/
+test-results/
 *.log
 
 # 🌐 Arquivos do sistema

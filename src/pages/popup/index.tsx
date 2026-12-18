@@ -1,14 +1,17 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-
-import '../../utils/fontAwesome';
+import { i18nReady } from '../../i18n';
 
 import Popup from './Popup';
 
 import '../../index.css';
 
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>
-    <Popup />
-  </React.StrictMode>
-);
+void i18nReady.then(() => {
+  const root = document.getElementById('root');
+  if (!root) return;
+  ReactDOM.createRoot(root).render(
+    <React.StrictMode>
+      <Popup />
+    </React.StrictMode>
+  );
+});

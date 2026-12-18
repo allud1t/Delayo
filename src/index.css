@@ -2,10 +2,292 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes fadeInDown {
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@assets/fonts/BricolageGrotesque-600-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@assets/fonts/BricolageGrotesque-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@assets/fonts/BricolageGrotesque-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@assets/fonts/BricolageGrotesque-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-500-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-500-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-600-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@assets/fonts/Onest-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --dl-bg: #f6f5f0;
+  --dl-surface: #ffffff;
+  --dl-surface-elevated: #faf9f6;
+  --dl-well: #eceae3;
+  --dl-well-hover: #e3e0d6;
+  --dl-border: rgba(20, 21, 24, 0.13);
+  --dl-border-strong: rgba(20, 21, 24, 0.24);
+  --dl-ink: #141518;
+  --dl-ink-secondary: #434751;
+  --dl-ink-muted: #5c606c;
+  --dl-ember: #d84a0a;
+  --dl-ember-hover: #b83b04;
+  --dl-ember-text: #b93b04;
+  --dl-ember-soft: rgba(216, 74, 10, 0.09);
+  --dl-ember-ring: rgba(216, 74, 10, 0.35);
+  --dl-ember-ink: #ffffff;
+  --dl-turbo-bg: #ff7526;
+  --dl-turbo-bg-hover: #eb6212;
+  --dl-turbo-ink: #120702;
+  --dl-turbo-badge-bg: rgba(255, 255, 255, 0.26);
+  --dl-turbo-badge-ink: #120702;
+  --dl-popup-frame: rgba(235, 98, 18, 0.48);
+  --dl-success: #15803d;
+  --dl-success-soft: rgba(21, 128, 61, 0.1);
+  --dl-danger: #dc2626;
+  --dl-danger-soft: rgba(220, 38, 38, 0.09);
+  --dl-shadow-popover: 0 18px 44px -12px rgba(20, 21, 24, 0.14);
+  --dl-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --dl-bg: #12151c;
+  --dl-surface: #1a1e28;
+  --dl-surface-elevated: #222734;
+  --dl-well: #272d3c;
+  --dl-well-hover: #303749;
+  --dl-border: rgba(244, 243, 239, 0.18);
+  --dl-border-strong: rgba(244, 243, 239, 0.30);
+  --dl-ink: #f4f3ef;
+  --dl-ink-secondary: #c4cad8;
+  --dl-ink-muted: #9ca3b4;
+  --dl-ember: #ff6b24;
+  --dl-ember-hover: #ff7f42;
+  --dl-ember-text: #ff8547;
+  --dl-ember-soft: rgba(255, 107, 36, 0.14);
+  --dl-ember-ring: rgba(255, 107, 36, 0.42);
+  --dl-ember-ink: #140802;
+  --dl-turbo-bg: #ff7526;
+  --dl-turbo-bg-hover: #ff8842;
+  --dl-turbo-ink: #120702;
+  --dl-turbo-badge-bg: rgba(255, 255, 255, 0.26);
+  --dl-turbo-badge-ink: #120702;
+  --dl-popup-frame: rgba(255, 117, 38, 0.52);
+  --dl-success: #34d399;
+  --dl-success-soft: rgba(52, 211, 153, 0.12);
+  --dl-danger: #f87171;
+  --dl-danger-soft: rgba(248, 113, 113, 0.12);
+  --dl-shadow-popover: 0 22px 52px -12px rgba(0, 0, 0, 0.55);
+  --dl-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --dl-bg: #12151c;
+    --dl-surface: #1a1e28;
+    --dl-surface-elevated: #222734;
+    --dl-well: #272d3c;
+    --dl-well-hover: #303749;
+    --dl-border: rgba(244, 243, 239, 0.18);
+    --dl-border-strong: rgba(244, 243, 239, 0.30);
+    --dl-ink: #f4f3ef;
+    --dl-ink-secondary: #c4cad8;
+    --dl-ink-muted: #9ca3b4;
+    --dl-ember: #ff6b24;
+    --dl-ember-hover: #ff7f42;
+    --dl-ember-text: #ff8547;
+    --dl-ember-soft: rgba(255, 107, 36, 0.14);
+    --dl-ember-ring: rgba(255, 107, 36, 0.42);
+    --dl-ember-ink: #140802;
+    --dl-turbo-bg: #ff7526;
+    --dl-turbo-bg-hover: #ff8842;
+    --dl-turbo-ink: #120702;
+    --dl-turbo-badge-bg: rgba(255, 255, 255, 0.26);
+    --dl-turbo-badge-ink: #120702;
+    --dl-success: #34d399;
+    --dl-success-soft: rgba(52, 211, 153, 0.12);
+    --dl-danger: #f87171;
+    --dl-danger-soft: rgba(248, 113, 113, 0.12);
+    --dl-shadow-popover: 0 22px 52px -12px rgba(0, 0, 0, 0.55);
+    --dl-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--dl-bg);
+    color: var(--dl-ink);
+    font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--dl-bg);
+    color: var(--dl-ink);
+    font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  ::selection {
+    background-color: var(--dl-ember-soft);
+    color: var(--dl-ink);
+  }
+}
+
+/* Override DaisyUI's base-100 root canvas color so html matches Delayo's canvas */
+:root[data-theme='light'],
+:root[data-theme='dark'] {
+  background-color: var(--dl-bg);
+}
+
+/* Remove default browser number spin buttons for digital clock inputs */
+input[type='number'].no-spin::-webkit-inner-spin-button,
+input[type='number'].no-spin::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'].no-spin {
+  -moz-appearance: textfield;
+}
+
+/* Branded thin scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--dl-border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--dl-ink-muted);
+}
+
+@keyframes dlViewEnter {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -13,69 +295,85 @@
   }
 }
 
-.animate-fade-in-down {
-  animation: fadeInDown 0.5s ease-in-out;
-  animation-fill-mode: both;
+@keyframes dlToastDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-@font-face {
-  font-weight: 900;
-  src: url('../assets/fonts/Inter-Black.ttf');
-  font-family: 'Inter';
+.dl-view-enter {
+  animation: dlViewEnter 200ms var(--dl-ease) both;
 }
 
-@font-face {
-  font-weight: 800;
-  src: url('../assets/fonts/Inter-ExtraBold.ttf');
-  font-family: 'Inter';
+.dl-toast-drop {
+  animation: dlToastDrop 220ms var(--dl-ease) both;
 }
 
-@font-face {
-  font-weight: 700;
-  src: url('../assets/fonts/Inter-Bold.ttf');
-  font-family: 'Inter';
+.dl-tabular-mono {
+  font-family: 'Onest', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-@font-face {
-  font-weight: 600;
-  src: url('../assets/fonts/Inter-SemiBold.ttf');
-  font-family: 'Inter';
+.dl-card {
+  background-color: var(--dl-surface);
+  border: 1px solid var(--dl-border);
+  border-radius: 12px;
 }
 
-@font-face {
-  font-weight: 500;
-  src: url('../assets/fonts/Inter-Medium.ttf');
-  font-family: 'Inter';
+.dl-well {
+  background-color: var(--dl-well);
+  border: 1px solid var(--dl-border);
+  border-radius: 10px;
 }
 
-@font-face {
-  font-weight: 400;
-  src: url('../assets/fonts/Inter-Regular.ttf');
-  font-family: 'Inter';
+.dl-focus {
+  outline: none;
+}
+.dl-focus:focus-visible {
+  outline: 2px solid var(--dl-ember);
+  outline-offset: 2px;
 }
 
-@font-face {
-  font-weight: 300;
-  src: url('../assets/fonts/Inter-Light.ttf');
-  font-family: 'Inter';
+.dl-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--dl-border);
+  background-color: var(--dl-surface);
+  color: var(--dl-ink-secondary);
+  transition:
+    background-color 150ms var(--dl-ease),
+    border-color 150ms var(--dl-ease),
+    color 150ms var(--dl-ease);
+}
+.dl-icon-btn:hover {
+  background-color: var(--dl-well);
+  border-color: var(--dl-border-strong);
+  color: var(--dl-ink);
 }
 
-@font-face {
-  font-weight: 200;
-  src: url('../assets/fonts/Inter-ExtraLight.ttf');
-  font-family: 'Inter';
-}
-
-@font-face {
-  font-weight: 100;
-  src: url('../assets/fonts/Inter-Thin.ttf');
-  font-family: 'Inter';
+@media (prefers-reduced-motion: reduce) {
+  .dl-view-enter,
+  .dl-toast-drop {
+    animation: none;
+  }
+  .dl-icon-btn {
+    transition: none;
+  }
 }
 
 :host {
   all: initial;
   font-weight: 500 !important;
   font-size: 16px !important;
-  font-family: 'Inter', sans-serif !important;
+  font-family: 'Onest', sans-serif !important;
   letter-spacing: normal;
 }

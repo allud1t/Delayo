@@ -15,10 +15,20 @@ All functionality is executed **locally** within your browser.
 
 ## 🧩 Permissions
 
-Delayo requests minimal Chrome permissions:
-- `tabs`, `storage`, `alarms`, `notifications`, and `contextMenus`
+Delayo requests minimal Chrome permissions and uses them strictly locally inside your browser:
 
-These are solely used to support the core features of the extension and are never used for data collection.
+### Required permissions
+- `tabs` — Read active/selected/window tabs when you choose to snooze them, close snoozed tabs, and reopen scheduled tabs (muted by default if enabled).
+- `tabGroups` — Group multiple restored history tabs into a Chrome tab group when you select them together.
+- `storage` — Persist your scheduled queue, preferences, theme/language choice, and local history settings. Awakened tab history and favorites are stored locally in browser `IndexedDB`.
+- `alarms` — Schedule native Chrome wake-up alarms and daily local history retention cleanup.
+- `notifications` — Display an optional local reminder notification when a delayed tab reopens.
+- `contextMenus` — Provide a right-click context menu entry to quickly open Delayo.
+
+### Optional permissions (requested only on opt-in)
+- `scripting` and host access (`http://*/*`, `https://*/*`) — Requested **only** if you explicitly enable *"Pause audio and video when tabs awaken"* in Settings/History, so Delayo can pause HTML `<audio>` / `<video>` elements after an awakened page finishes loading. Even without site access, awakened tabs still open muted when *"Mute tabs when they wake up"* is enabled.
+
+These permissions are never used for analytics collection, browsing history tracking outside your own snoozed/awakened Delayo records, or remote transmission.
 
 ## 🔓 Open Source
 

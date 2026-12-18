@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   getDelaySettings,
+  getHistorySettings,
   getOnboardingCompleted,
+  normalizeHistorySettings,
   normalizeLanguageCode,
   setSavedLanguage,
 } from './extensionStorage';
@@ -65,5 +67,23 @@ describe('extensionStorage', () => {
     localStorage.setItem('onboardingCompleted', 'true');
 
     await expect(getOnboardingCompleted()).resolves.toBe(true);
+  });
+
+  it('normalizes legacy history settings with muteOnWake enabled by default', async () => {
+    localStorage.setItem(
+      'historySettings',
+      JSON.stringify({ retention: 'one-year', pauseMediaOnWake: true })
+    );
+
+    await expect(getHistorySettings()).resolves.toEqual({
+      retention: 'one-year',
+      pauseMediaOnWake: true,
+      muteOnWake: true,
+    });
+    expect(normalizeHistorySettings({ muteOnWake: false })).toEqual({
+      retention: 'two-years',
+      pauseMediaOnWake: false,
+      muteOnWake: false,
+    });
   });
 });

@@ -1,13 +1,15 @@
 import packageJson from '../package.json';
 import { ManifestV3Export } from '@crxjs/vite-plugin';
 
-const manifest: ManifestV3Export = {
+const manifest: ManifestV3Export & { optional_host_permissions: string[] } = {
   manifest_version: 3,
   name: '__MSG_appName__',
   version: packageJson.version,
   description: '__MSG_appDesc__',
   default_locale: 'en',
-  permissions: ['storage', 'tabs', 'alarms', 'notifications', 'contextMenus'],
+  permissions: ['storage', 'tabs', 'tabGroups', 'alarms', 'notifications', 'contextMenus'],
+  optional_permissions: ['scripting'],
+  optional_host_permissions: ['http://*/*', 'https://*/*'],
   action: {
     default_popup: 'public/html/popup.html',
     default_icon: {

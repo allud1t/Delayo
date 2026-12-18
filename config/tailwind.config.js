@@ -3,15 +3,23 @@ import daisyui0 from 'daisyui/src/theming/themes';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: ['selector', '[data-theme="dark"]'],
   content: ['./src/**/*.{js,jsx,ts,tsx}', './*.html', './src/**/*.html'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Onest', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        display: ['"Bricolage Grotesque"', 'Onest', 'sans-serif'],
+        mono: ['Onest', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+      },
       colors: {
-        'delayo-orange': '#FF7A00',
-        'delayo-purple': '#8A05BE',
-        'delayo-yellow': '#FFD700',
-        // 'delayo-light-gray': '#e9e9e9',
-        // 'dalayo-dark-navy': '#10121b'
+        'delayo-orange': '#D84A0A',
+        'delayo-ember': '#FF6B24',
+        'delayo-paper': '#F6F5F0',
+        'delayo-obsidian': '#12151C',
+      },
+      transitionTimingFunction: {
+        expo: 'cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
   },
@@ -21,20 +29,27 @@ export default {
       {
         light: {
           ...daisyui0.light,
-          'primary': '#FF7A00',
-          'primary-content': '#3B1B00',
-          'base-300': '#e9e9e9',
-        }
+          primary: '#D84A0A',
+          'primary-content': '#FFFFFF',
+          'base-100': '#FFFFFF',
+          'base-200': '#ECEAE3',
+          'base-300': '#F6F5F0',
+          'base-content': '#141518',
+          success: '#15803D',
+          error: '#DC2626',
+        },
       },
       {
         dark: {
           ...daisyui0.dark,
-          'base-100': '#1a1e2e',
-          'base-200': '#2a3142',
-          'base-300': '#3a4255',
-          'base-content': '#e2e8f0',
-          'primary': '#FF7A00',
-          'primary-content': '#e2e8f0',
+          primary: '#FF6B24',
+          'primary-content': '#140802',
+          'base-100': '#1A1E28',
+          'base-200': '#272D3C',
+          'base-300': '#12151C',
+          'base-content': '#F4F3EF',
+          success: '#34D399',
+          error: '#F87171',
         },
       },
     ],

@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## 2.0.0 (2026-12-17)
+
+### Visual & Brand Overhaul
+
+- redesigned extension popup, full-page Options workspace, and public landing page around Warm Paper & Obsidian Chrono themes with automatic Chrome system theme detection (`prefers-color-scheme`)
+- replaced extension mark and Chrome toolbar/package icons (`16px`–`128px`) with the new rounded orange hourglass badge
+- self-hosted static `Bricolage Grotesque` & `Onest` fonts, 60-30-10 color balance with high-contrast Turbo (+1h) CTA, and enlarged touch/readability sizing inside a crisp 3×3 grid
+
+### Features
+
+- retain awakened tabs in a searchable IndexedDB history accessible both in **Settings → History** (in-popup) and full-page Options, with 1-year, 2-year, or manual retention
+- add **Mute tabs when they wake up** control prominently in **Settings → General** and History, plus optional HTML media pause on wake
+- protect favorite history entries with versioned JSON export/import and restore selected awakened tabs directly into named Chrome tab groups
+- add an application storage budget with warning indicator before history storage reaches its cap
+
+### Quality
+
+- add IndexedDB, controller, Chrome extension E2E, storage normalization, and CI verification coverage
+- ensure multi-tab Chrome restoration waits for initial `about:blank` commit before navigation to avoid aborted tab restores
+
 ## 1.3.0 (2026-08-21)
 
 ### Features

@@ -2,9 +2,7 @@ import React, { useEffect, useState } from 'react';
 import '../../i18n';
 
 import Onboarding from '../../components/Onboarding';
-import {
-  getOnboardingCompleted,
-} from '../../utils/extensionStorage';
+import { getOnboardingCompleted } from '../../utils/extensionStorage';
 import useTheme from '../../utils/useTheme';
 import Router from './router';
 
@@ -26,10 +24,14 @@ function Popup(): React.ReactElement {
   };
 
   return (
-    <>
+    <div className='relative min-w-[320px] max-w-[600px] bg-[var(--dl-bg)] text-[var(--dl-ink)]'>
       {showOnboarding && <Onboarding onComplete={handleOnboardingComplete} />}
       <Router />
-    </>
+      <div
+        aria-hidden='true'
+        className='pointer-events-none fixed inset-0 z-40 border border-[var(--dl-popup-frame)]'
+      />
+    </div>
   );
 }
 
