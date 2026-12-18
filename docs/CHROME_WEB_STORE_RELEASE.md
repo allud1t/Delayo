@@ -38,6 +38,8 @@ For organizations using GCP Service Accounts:
 
 When these values are present, the workflow uses a short-lived access token from the service account instead of the OAuth refresh-token fallback. If `CWS_PUBLISHER_ID` is also present, the script uses the Chrome Web Store API v2 endpoints.
 
+The service account must also be linked to the matching Chrome Web Store publisher in **Developer Dashboard → Account → Service account**. Workload Identity Federation lets GitHub Actions impersonate the Google Cloud service account; it does not grant that account access to the publisher by itself. Confirm that `CWS_SERVICE_ACCOUNT_EMAIL` matches the email registered in the dashboard. Chrome Web Store currently allows one service account per publisher. See Google's [service account setup guide](https://developer.chrome.com/docs/webstore/service-accounts).
+
 The V2 workflow uses the official `googleapis` Node.js client, generated from the Chrome Web Store API discovery document. Set `CWS_API_CLIENT=rest` only when a direct REST request is needed for troubleshooting. The REST fallback supports the same V2 endpoints and the legacy OAuth v1.1 path.
 
 ---
@@ -48,6 +50,13 @@ The V2 workflow uses the official `googleapis` Node.js client, generated from th
 
 - Runs install, lint, tests, build, and packaging.
 - Does not call the Chrome Web Store API.
+
+### `status_only`
+
+- Runs dependency, lint, test, build, and package-metadata validation.
+- Authenticates and reads the item's current Chrome Web Store status.
+- Does not create a release ZIP, upload a package, or submit a revision.
+- Use this after changing the service account or publisher configuration.
 
 ### `upload_only`
 
